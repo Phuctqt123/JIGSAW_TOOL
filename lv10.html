@@ -147,7 +147,7 @@
   const W = { pieces:0.40, color:0.25, scatter:0.15, unmerged:0.10, home:0.10 };
   const SEC_PER_MOVE = 2.5, W_TIME = 0.25;
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-  const tier = p => p<=40 ? ["Dễ","#46e07a"] : p<55 ? ["Trung bình","#ffd23f"] : p<72 ? ["Khó","#ff9f43"] : ["Rất khó","#ff5d5d"];
+  const tier = p => p<=45 ? ["Dễ","#46e07a"] : p<=60 ? ["Trung bình","#ffd23f"] : p<=80 ? ["Khó","#ff9f43"] : ["Rất khó","#ff5d5d"];
 
   let ASP = 1.5;
   const im0 = new Image(); im0.onload = () => { ASP = im0.naturalHeight/im0.naturalWidth; }; im0.src = IMG;
@@ -216,7 +216,7 @@
     let cum=0, median=res.mn; for(const k of keys){ cum+=res.counts[k]; if(cum>=res.total/2){ median=k; break; } }
     // tiers
     const tc={De:0,TB:0,Kho:0,Rat:0};
-    for(const k of keys){ const c=res.counts[k]; tc[k<=40?"De":k<55?"TB":k<72?"Kho":"Rat"]+=c; }
+    for(const k of keys){ const c=res.counts[k]; tc[k<=45?"De":k<=60?"TB":k<=80?"Kho":"Rat"]+=c; }
 
     document.getElementById("stats").innerHTML =
       stat(res.total.toLocaleString(),"Tổ hợp đã xét") + stat(res.mn+"%","Dễ nhất") +
@@ -267,7 +267,7 @@
     const lo=Math.max(0,res.mn-2), hi=res.mx+2, span=Math.max(1,hi-lo);
     let maxC=0; for(const k in res.counts) maxC=Math.max(maxC,res.counts[k]);
     // bands
-    [[0,40,"rgba(70,224,122,.10)"],[40,55,"rgba(255,210,63,.10)"],[55,72,"rgba(255,159,67,.10)"],[72,200,"rgba(255,93,93,.10)"]]
+    [[0,45,"rgba(70,224,122,.10)"],[45,61,"rgba(255,210,63,.10)"],[61,81,"rgba(255,159,67,.10)"],[81,200,"rgba(255,93,93,.10)"]]
       .forEach(([a,b,c])=>{ const x1=padL+W2*(clamp(a,lo,hi)-lo)/span, x2=padL+W2*(clamp(b,lo,hi)-lo)/span; ctx.fillStyle=c; ctx.fillRect(x1,padT,x2-x1,H2); });
     // bars
     for(const k in res.counts){ const d=+k; const x=padL+W2*(d-lo)/span; const h=H2*res.counts[k]/maxC;

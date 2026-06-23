@@ -200,10 +200,10 @@
       </div>
       <canvas id="chartCanvas"></canvas>
       <div class="chart-legend">
-        <span><i style="background:#46e07a"></i>Dễ (≤40)</span>
-        <span><i style="background:#ffd23f"></i>Trung bình (41–54)</span>
-        <span><i style="background:#ff9f43"></i>Khó (55–71)</span>
-        <span><i style="background:#ff5d5d"></i>Rất khó (≥72)</span>
+        <span><i style="background:#46e07a"></i>Dễ (≤45)</span>
+        <span><i style="background:#ffd23f"></i>Trung bình (46–60)</span>
+        <span><i style="background:#ff9f43"></i>Khó (61–80)</span>
+        <span><i style="background:#ff5d5d"></i>Rất khó (≥81)</span>
         <span style="margin-left:auto">Trục X: level · Trục Y: độ khó %</span>
       </div>
       <div class="chart-tip" id="chartTip"></div>
@@ -311,9 +311,9 @@
   }
 
   function tier(p){
-    if (p <= 40) return ["Dễ", "var(--g)"];
-    if (p < 55) return ["Trung bình", "var(--y)"];
-    if (p < 72) return ["Khó", "var(--o)"];
+    if (p <= 45) return ["Dễ", "var(--g)"];
+    if (p <= 60) return ["Trung bình", "var(--y)"];
+    if (p <= 80) return ["Khó", "var(--o)"];
     return ["Rất khó", "var(--r)"];
   }
 
@@ -464,7 +464,7 @@
   });
 
   // ---- Đồ thị độ khó theo level (canvas thuần) ----
-  const tierColor = p => p <= 40 ? "#46e07a" : p < 55 ? "#ffd23f" : p < 72 ? "#ff9f43" : "#ff5d5d";
+  const tierColor = p => p <= 45 ? "#46e07a" : p <= 60 ? "#ffd23f" : p <= 80 ? "#ff9f43" : "#ff5d5d";
   const chartModal = document.getElementById("chartModal");
   const chartCanvas = document.getElementById("chartCanvas");
   const chartTip = document.getElementById("chartTip");
@@ -488,14 +488,14 @@
     const xOf = i => n<=1 ? x0+W/2 : x0 + (i/(n-1))*W;
 
     // dải màu theo mức (mức ">100" để màu đỏ vượt trần)
-    [[0,40,"rgba(70,224,122,.10)"],[40,55,"rgba(255,210,63,.10)"],
-     [55,72,"rgba(255,159,67,.10)"],[72,yMax,"rgba(255,93,93,.10)"]]
+    [[0,45,"rgba(70,224,122,.10)"],[45,61,"rgba(255,210,63,.10)"],
+     [61,81,"rgba(255,159,67,.10)"],[81,yMax,"rgba(255,93,93,.10)"]]
       .forEach(([a,b,c]) => { ctx.fillStyle=c; ctx.fillRect(x0, yOf(b), W, yOf(a)-yOf(b)); });
 
     // lưới ngang + nhãn Y
     ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.fillStyle="#9aa0d8";
     ctx.font="11px Segoe UI"; ctx.textAlign="right"; ctx.textBaseline="middle";
-    const yTicks = yMax > 100 ? [0,40,55,72,100,yMax] : [0,40,55,72,100];
+    const yTicks = yMax > 100 ? [0,45,61,81,100,yMax] : [0,45,61,81,100];
     yTicks.forEach(v => {
       const y=yOf(v); ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+W,y); ctx.stroke();
       ctx.fillText(v+"%", x0-6, y);

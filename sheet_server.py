@@ -33,7 +33,7 @@ def load_config():
     return json.loads(m.group(1)) if m else {"secPerMove": 2.5, "wTime": 0.25}
 
 def tier(d):
-    return "Dễ" if d <= 40 else "Trung bình" if d < 55 else "Khó" if d < 72 else "Rất khó"
+    return "Dễ" if d <= 45 else "Trung bình" if d <= 60 else "Khó" if d <= 80 else "Rất khó"
 
 def open_sheet():
     creds = Credentials.from_service_account_file(
@@ -136,10 +136,10 @@ def push_weights(sh):
         [],
         ["PHÂN MỨC THEO ĐIỂM TỔNG"],
         ["Mức", "Khoảng điểm"],
-        ["Dễ", "≤ 40"],
-        ["Trung bình", "41 – 54"],
-        ["Khó", "55 – 71"],
-        ["Rất khó", "≥ 72"],
+        ["Dễ", "≤ 45"],
+        ["Trung bình", "46 – 60"],
+        ["Khó", "61 – 80"],
+        ["Rất khó", "≥ 81"],
         [],
         ["Tổng trọng số", "100%"],
         ["Số lần mô phỏng trộn (TRIALS)", 16],
