@@ -1,0 +1,7 @@
+# Tài sản lớn (vượt giới hạn GitHub) & file cục bộ
+Pictures and Videos Jigsaw Renamed.zip
+*.zip
+__pycache__/
+.claude/
+.vscode/
+.env

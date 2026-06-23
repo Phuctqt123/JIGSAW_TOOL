@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jigsaw — Bảng Level</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#171a3a; --card:#1d2150; --line:rgba(255,255,255,.08);
+    --accent:#ffd23f; --accent2:#ff5d8f; --text:#eef0ff; --muted:#9aa0d8;
+    --g:#46e07a; --y:#ffd23f; --o:#ff9f43; --r:#ff5d5d;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--text);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, #2a2f6b 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #3a1f4f 0%, transparent 55%),
+      var(--bg);
+    min-height:100vh; padding:28px 20px 60px;
+  }
+  .head{ max-width:1100px; margin:0 auto 20px; }
+  h1{
+    margin:0 0 4px; font-size:clamp(26px,4vw,40px); font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{ color:var(--muted); font-size:14px; margin:0 0 16px; }
+
+  .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .toolbar input, .toolbar select{
+    padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(0,0,0,.28); color:var(--text); font-size:14px; outline:none;
+  }
+  .toolbar input{ min-width:200px; }
+  .toolbar input:focus, .toolbar select:focus{ border-color:var(--accent); }
+  .pill{ background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:13px; color:var(--muted); }
+  .pill b{ color:var(--accent); }
+  #updateSheet{
+    cursor:pointer; border:none; border-radius:10px; padding:10px 16px; font-weight:700; font-size:14px;
+    color:#06231a; background:linear-gradient(90deg,#46e07a,#7ee0a0);
+    box-shadow:0 4px 14px rgba(70,224,122,.3); transition:transform .1s ease, filter .15s ease;
+  }
+  #updateSheet:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  #updateSheet:disabled{ opacity:.55; cursor:not-allowed; }
+  #chartBtn{
+    cursor:pointer; border:none; border-radius:10px; padding:10px 16px; font-weight:700; font-size:14px;
+    color:#0c1030; background:linear-gradient(90deg,#7aa2ff,#a78bfa); box-shadow:0 4px 14px rgba(122,162,255,.3);
+    transition:transform .1s ease, filter .15s ease;
+  }
+  #chartBtn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+
+  .chart-modal{
+    position:fixed; inset:0; z-index:10001; display:none; align-items:center; justify-content:center;
+    background:rgba(5,6,18,.72); backdrop-filter:blur(3px);
+  }
+  .chart-modal.show{ display:flex; animation:pop .18s ease; }
+  .chart-panel{
+    position:relative; width:min(96vw,1040px); background:linear-gradient(180deg,var(--card),var(--bg2));
+    border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 30px 70px rgba(0,0,0,.6);
+  }
+  .chart-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .chart-head b{ font-size:16px; }
+  #chartClose{ cursor:pointer; border:none; background:rgba(255,255,255,.1); color:var(--text); border-radius:8px; padding:6px 12px; font-size:15px; }
+  #chartClose:hover{ background:rgba(255,255,255,.2); }
+  #chartCanvas{ width:100%; height:460px; display:block; }
+  .chart-legend{ display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--muted); }
+  .chart-legend i{ display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .chart-tip{
+    position:absolute; pointer-events:none; display:none; transform:translate(-50%,-100%);
+    background:#12152e; border:1px solid var(--line); border-radius:8px; padding:6px 10px;
+    font-size:12px; box-shadow:0 8px 20px rgba(0,0,0,.6); white-space:nowrap;
+  }
+
+  .wrap{
+    max-width:1100px; margin:0 auto; background:linear-gradient(180deg,var(--card),var(--bg2));
+    border:1px solid var(--line); border-radius:16px; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);
+  }
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    position:sticky; top:0; z-index:2; text-align:left; font-size:12px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--muted); padding:14px 16px; cursor:pointer;
+    background:#191d44; border-bottom:1px solid var(--line); user-select:none; white-space:nowrap;
+  }
+  thead th:hover{ color:var(--text); }
+  thead th .arrow{ opacity:.5; font-size:10px; }
+  tbody tr{
+    border-bottom:1px solid rgba(255,255,255,.05);
+    opacity:0; transform:translateY(8px); animation:rise .45s ease forwards;
+  }
+  @keyframes rise{ to{ opacity:1; transform:none; } }
+  tbody tr:hover{ background:rgba(255,255,255,.05); }
+  td{ padding:12px 16px; vertical-align:middle; font-size:14px; }
+
+  .order{ font-weight:800; font-size:18px; }
+  .order .meta{ display:block; font-size:11px; color:var(--muted); font-weight:500; margin-top:2px; }
+
+  .thumb{
+    width:84px; height:84px; border-radius:12px; object-fit:cover; display:block;
+    border:1px solid var(--line); background:#0a0c1f;
+    transition:box-shadow .2s ease, border-color .2s ease; cursor:zoom-in;
+  }
+  .thumb:hover{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+  .preview{
+    position:fixed; z-index:9999; pointer-events:none; display:none;
+    width:340px; height:340px; object-fit:cover; border-radius:16px;
+    border:2px solid var(--accent); box-shadow:0 24px 60px rgba(0,0,0,.75);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{ from{ opacity:0; transform:scale(.92); } to{ opacity:1; transform:none; } }
+  .diff .pct{ cursor:help; }
+  .difftip{
+    position:fixed; z-index:10000; pointer-events:none; display:none; width:248px;
+    background:#12152e; border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    box-shadow:0 18px 44px rgba(0,0,0,.7); animation:pop .14s ease;
+  }
+  .tt-head{ font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .tt-head b{ font-size:20px; }
+  .tt-row{ display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:3px; }
+  .tt-row .tw{ color:var(--muted); white-space:nowrap; }
+  .tt-bar{ height:6px; border-radius:5px; background:rgba(255,255,255,.1); overflow:hidden; margin-bottom:9px; }
+  .tt-bar > i{ display:block; height:100%; border-radius:5px; }
+  .noimg{ width:84px; height:84px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:var(--muted); background:rgba(0,0,0,.25); font-size:11px; }
+
+  .timer{
+    width:76px; padding:7px 8px; border-radius:8px; border:1px solid var(--line);
+    background:rgba(0,0,0,.28); color:var(--text); font-size:13px; text-align:center;
+  }
+  .timer:focus{ border-color:var(--accent); outline:none; }
+  .grid-chip{ display:inline-block; padding:6px 12px; border-radius:10px; background:rgba(255,255,255,.08); font-weight:700; font-size:15px; }
+  .grid-chip small{ color:var(--muted); font-weight:500; }
+  .est{ color:var(--o); }
+
+  .diff{ min-width:190px; }
+  .diff .top{ display:flex; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .diff .pct{ font-size:20px; font-weight:900; }
+  .diff .lab{ font-size:12px; font-weight:700; }
+  .bar{ height:9px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; }
+  .bar > i{ display:block; height:100%; width:0; border-radius:6px; transition:width .9s cubic-bezier(.2,.8,.2,1); }
+  .flagchip{ display:inline-block; margin-top:6px; font-size:11px; color:var(--muted); }
+  .flagchip b{ color:var(--g); }
+
+  .play{
+    display:inline-block; text-decoration:none; white-space:nowrap;
+    padding:9px 16px; border-radius:10px; font-weight:700; font-size:14px; color:#3a0016;
+    background:linear-gradient(90deg,var(--accent2),#ff8aa9);
+    box-shadow:0 4px 14px rgba(255,93,143,.35); transition:transform .1s ease, box-shadow .2s ease;
+  }
+  .play:hover{ transform:translateY(-2px); box-shadow:0 8px 22px rgba(255,93,143,.5); }
+  .play:active{ transform:scale(.95); }
+  .empty{ padding:40px; text-align:center; color:var(--muted); }
+  a.back{ color:var(--accent); text-decoration:none; font-size:14px; }
+  a.back:hover{ text-decoration:underline; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>BẢNG LEVEL JIGSAW</h1>
+    <p class="sub">~120 level từ <b>Level Master Base</b> · ảnh từ thư mục <code>assets/pics</code> · độ khó tự tính từ lưới + phổ màu + cụm ghép sẵn + mô phỏng trộn ngẫu nhiên · <a class="back" href="index.html">← về game</a></p>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="🔍 Tìm theo level / order / nội dung…" />
+      <select id="sort">
+        <option value="level">Sắp theo: Level ↑</option>
+        <option value="diffDesc">Độ khó ↓ (khó trước)</option>
+        <option value="diffAsc">Độ khó ↑ (dễ trước)</option>
+        <option value="gridDesc">Lưới lớn → nhỏ</option>
+      </select>
+      <span class="pill">Tổng: <b id="cnt">0</b></span>
+      <span class="pill">Độ khó TB: <b id="avg">0%</b></span>
+      <button id="chartBtn">📈 Xem đồ thị</button>
+      <button id="updateSheet">🔄 Cập nhật Google Sheet</button>
+      <span class="pill" id="sheetStatus" style="display:none"></span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-k="level">Level <span class="arrow">▾</span></th>
+          <th>Ảnh</th>
+          <th data-k="grid">Lưới</th>
+          <th>Thời gian (s)</th>
+          <th data-k="diff">Độ khó (tự tính) <span class="arrow">▾</span></th>
+          <th>Chơi</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">Không có level khớp.</div>
+  </div>
+
+  <div class="chart-modal" id="chartModal">
+    <div class="chart-panel">
+      <div class="chart-head">
+        <b>📈 Độ khó theo level</b>
+        <button id="chartClose">✕</button>
+      </div>
+      <canvas id="chartCanvas"></canvas>
+      <div class="chart-legend">
+        <span><i style="background:#46e07a"></i>Dễ (≤40)</span>
+        <span><i style="background:#ffd23f"></i>Trung bình (41–54)</span>
+        <span><i style="background:#ff9f43"></i>Khó (55–71)</span>
+        <span><i style="background:#ff5d5d"></i>Rất khó (≥72)</span>
+        <span style="margin-left:auto">Trục X: level · Trục Y: độ khó %</span>
+      </div>
+      <div class="chart-tip" id="chartTip"></div>
+    </div>
+  </div>
+
+<script src="levels-data.js"></script>
+<script>
+(() => {
+  "use strict";
+  const LEVELS = window.LEVELS || [];
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+  // ---- Độ khó: 4 tiêu chí (không màu), tôn trọng cụm ghép sẵn (flag) ----
+  // Trọng số gốc: pieces .40, color .25, scatter .15, unmerged .10, home .10
+  // Bỏ color -> chuẩn hóa lại 4 cái còn lại (tổng .75).
+  const W = { pieces:0.40, colorSim:0.25, scatter:0.15, unmerged:0.10, home:0.10 };
+  const TRIALS = 16;
+
+  function parseClusters(flag){
+    if (!flag || flag === "0") return [];
+    const parts = String(flag).split("+").map(s => parseInt(s,10)).filter(x => !isNaN(x));
+    return parts.length > 1 ? parts.slice(1) : [];   // số đầu = số cụm; còn lại = kích thước
+  }
+
+  // Sinh thế cờ: giữ các cụm ghép sẵn (khối liền tại vị trí đúng), phần còn lại trộn ngẫu nhiên
+  function makeBoard(cols, rows, clusters){
+    const N = cols*rows;
+    const fixed = new Array(N).fill(false);
+    for (const k of clusters){
+      if (k <= 0 || k > N) continue;
+      const free = [];
+      for (let i=0;i<N;i++) if (!fixed[i]) free.push(i);
+      if (free.length < k) break;
+      const seed = free[(Math.random()*free.length)|0];
+      const inblock = new Set([seed]); const block = [seed];
+      while (block.length < k){
+        const cands = [];
+        for (const c of block){
+          const r = (c/cols)|0, cc = c%cols;
+          const nb = [];
+          if (r>0) nb.push(c-cols); if (r<rows-1) nb.push(c+cols);
+          if (cc>0) nb.push(c-1);   if (cc<cols-1) nb.push(c+1);
+          for (const x of nb) if (!fixed[x] && !inblock.has(x)) cands.push(x);
+        }
+        if (!cands.length) break;
+        const pick = cands[(Math.random()*cands.length)|0];
+        inblock.add(pick); block.push(pick);
+      }
+      for (const c of block) fixed[c] = true;
+    }
+    const pieces = new Array(N);
+    const freeSlots = [], freePieces = [];
+    for (let i=0;i<N;i++){ if (fixed[i]) pieces[i]=i; else { freeSlots.push(i); freePieces.push(i); } }
+    for (let i=freePieces.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [freePieces[i],freePieces[j]]=[freePieces[j],freePieces[i]]; }
+    freeSlots.forEach((s,idx) => pieces[s] = freePieces[idx]);
+    return pieces;
+  }
+
+  function boardFactors(pieces, cols, rows){
+    const N = cols*rows;
+    const R = i => (i/cols)|0, C = i => i%cols;
+    const pos = new Array(N); pieces.forEach((id,slot) => pos[id]=slot);
+    const manh = (a,b) => Math.abs(R(a)-R(b)) + Math.abs(C(a)-C(b));
+    const denom = Math.max(1, (cols-1)+(rows-1) - 1);
+    let sSum=0, sCnt=0, good=0;
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
+      const id = r*cols+c, s = r*cols+c, a = pieces[s];
+      if (c < cols-1){ sSum += clamp((manh(pos[id],pos[id+1])-1)/denom,0,1); sCnt++;
+        const b = pieces[s+1]; if (R(a)===R(b)&&C(a)+1===C(b)) good++; }
+      if (r < rows-1){ sSum += clamp((manh(pos[id],pos[id+cols])-1)/denom,0,1); sCnt++;
+        const b = pieces[s+cols]; if (C(a)===C(b)&&R(a)+1===R(b)) good++; }
+    }
+    const maxD = Math.max(1, (cols-1)+(rows-1));
+    let hSum=0; for (let id=0;id<N;id++) hSum += manh(pos[id], id)/maxD;
+    const totalPairs = rows*(cols-1) + cols*(rows-1);
+    return {
+      scatter: sCnt ? sSum/sCnt : 0,
+      home: hSum/N,
+      unmerged: totalPairs ? 1 - good/totalPairs : 1,
+    };
+  }
+
+  function difficulty(lvl){
+    const cols = lvl.gw, rows = lvl.gh;
+    const n = (cols + rows) / 2;
+    const pieces = clamp(1 - 0.2*Math.pow(2, 5 - n), 0, 1);
+    const clusters = parseClusters(lvl.flag);
+    let sc=0, hm=0, un=0;
+    for (let t=0;t<TRIALS;t++){
+      const f = boardFactors(makeBoard(cols, rows, clusters), cols, rows);
+      sc += f.scatter; hm += f.home; un += f.unmerged;
+    }
+    sc/=TRIALS; hm/=TRIALS; un/=TRIALS;
+    const factors = [
+      { label:"Số mảnh ("+(cols*rows)+")",      score: pieces,                                weight: W.pieces },
+      { label:"Màu các mảnh giống nhau",        score: (lvl.colorSim != null ? lvl.colorSim : null), weight: W.colorSim },
+      { label:"Mảnh ghép-được ở xa nhau",       score: sc,                                     weight: W.scatter },
+      { label:"Chưa ghép sẵn khối nào",         score: un,                                     weight: W.unmerged },
+      { label:"Mảnh ở xa so với lời giải",      score: hm,                                     weight: W.home },
+    ];
+    let acc = 0, wsum = 0;
+    factors.forEach(f => { if (f.score != null){ acc += f.weight*f.score; wsum += f.weight; } });
+    return { total: Math.round(100 * clamp(acc/wsum, 0, 1)), factors };
+  }
+
+  function tier(p){
+    if (p <= 40) return ["Dễ", "var(--g)"];
+    if (p < 55) return ["Trung bình", "var(--y)"];
+    if (p < 72) return ["Khó", "var(--o)"];
+    return ["Rất khó", "var(--r)"];
+  }
+
+  // ---- Thời gian + độ khó (chỉnh realtime) ----
+  const CFG = window.DIFF_CONFIG || { secPerMove:2.5, wTime:0.25 };
+  const pressureOf = l => l._timer > 0 ? (l.estMoves * CFG.secPerMove) / l._timer : 0;
+  function computeDiff(l){
+    const pr = pressureOf(l);
+    return { total: Math.round(100 * (l.base + CFG.wTime * pr)),
+             parts: l.parts.concat([{ key:"time", label:"Áp lực thời gian", score: pr, weight: CFG.wTime }]) };
+  }
+  function diffCellInner(l){
+    const [lab, col] = tier(l._diff);
+    const clusters = parseClusters(l.flag);
+    return `<div class="top"><span class="pct" style="color:${col}">${l._diff}%</span>` +
+           `<span class="lab" style="color:${col}">${lab}</span></div>` +
+           `<div class="bar"><i style="background:${col}"></i></div>` +
+           (clusters.length ? `<span class="flagchip">ghép sẵn: <b>${clusters.join("+")}</b></span>` : "");
+  }
+  function updateAvg(){
+    document.getElementById("avg").textContent =
+      (LEVELS.length ? Math.round(LEVELS.reduce((s,l)=>s+l._diff,0)/LEVELS.length) : 0) + "%";
+  }
+
+  LEVELS.forEach(l => { l._timer = l.timeLimit || 120; const d = computeDiff(l); l._diff = d.total; l._parts = d.parts; });
+  const byLevel = {}; LEVELS.forEach(l => { byLevel[l.level] = l; });
+  document.getElementById("cnt").textContent = LEVELS.length;
+  updateAvg();
+
+  const rowsEl = document.getElementById("rows");
+  const emptyEl = document.getElementById("empty");
+  const searchEl = document.getElementById("search");
+  const sortEl = document.getElementById("sort");
+
+  function render(){
+    const q = searchEl.value.trim().toLowerCase();
+    let list = LEVELS.filter(l =>
+      !q ||
+      String(l.level).includes(q) ||
+      String(l.levelOrder||"").includes(q) ||
+      (l.text||"").toLowerCase().includes(q)
+    );
+    const s = sortEl.value;
+    list = list.slice().sort((a,b) =>
+      s==="diffDesc" ? b._diff-a._diff :
+      s==="diffAsc"  ? a._diff-b._diff :
+      s==="gridDesc" ? (b.gw*b.gh)-(a.gw*a.gh) || a.level-b.level :
+                       a.level-b.level
+    );
+
+    rowsEl.innerHTML = "";
+    emptyEl.style.display = list.length ? "none" : "block";
+
+    list.forEach((l, i) => {
+      const [lab, col] = tier(l._diff);
+      const clusters = parseClusters(l.flag);
+      const tr = document.createElement("tr");
+      tr.style.animationDelay = Math.min(i*12, 500) + "ms";
+      tr.title = l.text || "";
+      tr.innerHTML =
+        `<td><div class="order">#${l.level}` +
+          `<span class="meta">order ${l.levelOrder ?? "—"} · puzzle ${l.puzzleId}</span></div></td>` +
+        `<td>${ l.hasImage
+            ? `<img class="thumb" loading="lazy" src="assets/pics/${l.image}" alt="P${l.puzzleId}">`
+            : `<div class="noimg">no image</div>` }</td>` +
+        `<td><span class="grid-chip ${l.gridEstimated?'est':''}">${l.gw}<small>×</small>${l.gh}` +
+          `${l.gridEstimated?' <small>≈</small>':''}</span></td>` +
+        `<td><input class="timer" type="number" min="1" step="5" data-lvl="${l.level}" value="${l._timer}"></td>` +
+        `<td class="diff" data-lvl="${l.level}">${diffCellInner(l)}</td>` +
+        `<td><a class="play" href="index.html?n=${l.gw}&img=${encodeURIComponent('assets/pics/'+l.image)}&color=${l.colorSim ?? ''}&flag=${encodeURIComponent(l.flag||'0')}" title="Chơi màn này">▶ Chơi</a></td>`;
+      rowsEl.appendChild(tr);
+      const bar = tr.querySelector(".bar > i");
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = Math.min(100, l._diff) + "%"; }));
+    });
+  }
+
+  // Preview ảnh nổi theo con trỏ (không bị bảng cắt)
+  const preview = document.createElement("img");
+  preview.className = "preview";
+  document.body.appendChild(preview);
+  rowsEl.addEventListener("mouseover", e => {
+    if (e.target.classList.contains("thumb")){ preview.src = e.target.src; preview.style.display = "block"; }
+  });
+  rowsEl.addEventListener("mousemove", e => {
+    if (preview.style.display !== "block") return;
+    let x = e.clientX + 24, y = e.clientY - 170;
+    x = Math.min(x, innerWidth - 352); y = Math.max(10, Math.min(y, innerHeight - 350));
+    preview.style.left = x + "px"; preview.style.top = y + "px";
+  });
+  rowsEl.addEventListener("mouseout", e => {
+    if (e.target.classList.contains("thumb")) preview.style.display = "none";
+  });
+
+  // Tooltip phân tích độ khó khi rê vào ô %
+  const tip = document.createElement("div");
+  tip.className = "difftip";
+  document.body.appendChild(tip);
+  function tipHTML(l){
+    const [lab, col] = tier(l._diff);
+    let h = `<div class="tt-head"><b style="color:${col}">${l._diff}%</b> · ${lab}</div>`;
+    for (const f of l._parts){
+      const has = f.score != null, pct = has ? Math.round(f.score*100) : 0;
+      const fc = has ? tier(pct)[1] : "var(--muted)";
+      h += `<div class="tt-row"><span>${f.label}</span>` +
+           `<span class="tw">${has ? pct+"%" : "—"} · w${Math.round(f.weight*100)}</span></div>` +
+           `<div class="tt-bar"><i style="width:${Math.min(100,pct)}%;background:${fc}"></i></div>`;
+    }
+    return h;
+  }
+  rowsEl.addEventListener("mouseover", e => {
+    const cell = e.target.closest(".diff");
+    if (!cell) return;
+    const l = byLevel[cell.dataset.lvl];
+    if (l){ tip.innerHTML = tipHTML(l); tip.style.display = "block"; }
+  });
+  rowsEl.addEventListener("mousemove", e => {
+    if (tip.style.display !== "block") return;
+    let x = e.clientX + 18, y = e.clientY + 18;
+    x = Math.min(x, innerWidth - 264); y = Math.min(y, innerHeight - 230);
+    tip.style.left = x + "px"; tip.style.top = Math.max(10, y) + "px";
+  });
+  rowsEl.addEventListener("mouseout", e => {
+    const cell = e.target.closest(".diff");
+    if (cell && !cell.contains(e.relatedTarget)) tip.style.display = "none";
+  });
+
+  // Nút cập nhật Google Sheet (gọi local server sheet_server.py)
+  const usBtn = document.getElementById("updateSheet");
+  const usStatus = document.getElementById("sheetStatus");
+  usBtn.addEventListener("click", async () => {
+    const old = usBtn.textContent;
+    usBtn.disabled = true; usBtn.textContent = "⏳ Đang cập nhật…";
+    usStatus.style.display = "inline-block"; usStatus.textContent = "đang gọi server…";
+    try {
+      const timers = {}; LEVELS.forEach(l => { timers[l.level] = l._timer; });
+      const r = await fetch("http://localhost:8765/update-sheet", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timers })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+      usStatus.textContent = `✅ Đã ghi ${d.count} dòng lên sheet "${d.tab}"`;
+    } catch (err) {
+      usStatus.textContent = "❌ " + err.message + " — đã chạy: python sheet_server.py ?";
+    } finally {
+      usBtn.disabled = false; usBtn.textContent = old;
+    }
+  });
+
+  // ---- Đồ thị độ khó theo level (canvas thuần) ----
+  const tierColor = p => p <= 40 ? "#46e07a" : p < 55 ? "#ffd23f" : p < 72 ? "#ff9f43" : "#ff5d5d";
+  const chartModal = document.getElementById("chartModal");
+  const chartCanvas = document.getElementById("chartCanvas");
+  const chartTip = document.getElementById("chartTip");
+  let chartPts = [];
+
+  function drawChart(){
+    const data = LEVELS.slice().sort((a,b) => a.level - b.level);
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = chartCanvas.clientWidth, cssH = chartCanvas.clientHeight;
+    chartCanvas.width = cssW*dpr; chartCanvas.height = cssH*dpr;
+    const ctx = chartCanvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+
+    const padL=44, padR=16, padT=16, padB=34;
+    const x0=padL, y0=padT, W=cssW-padL-padR, H=cssH-padT-padB;
+    const n=data.length;
+    const maxDiff = data.reduce((m,l) => Math.max(m, l._diff), 0);
+    const yMax = Math.max(100, Math.ceil(maxDiff/10)*10);   // trục Y co giãn nếu độ khó >100%
+    const yOf = v => y0 + H - (v/yMax)*H;
+    const xOf = i => n<=1 ? x0+W/2 : x0 + (i/(n-1))*W;
+
+    // dải màu theo mức (mức ">100" để màu đỏ vượt trần)
+    [[0,40,"rgba(70,224,122,.10)"],[40,55,"rgba(255,210,63,.10)"],
+     [55,72,"rgba(255,159,67,.10)"],[72,yMax,"rgba(255,93,93,.10)"]]
+      .forEach(([a,b,c]) => { ctx.fillStyle=c; ctx.fillRect(x0, yOf(b), W, yOf(a)-yOf(b)); });
+
+    // lưới ngang + nhãn Y
+    ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.fillStyle="#9aa0d8";
+    ctx.font="11px Segoe UI"; ctx.textAlign="right"; ctx.textBaseline="middle";
+    const yTicks = yMax > 100 ? [0,40,55,72,100,yMax] : [0,40,55,72,100];
+    yTicks.forEach(v => {
+      const y=yOf(v); ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x0+W,y); ctx.stroke();
+      ctx.fillText(v+"%", x0-6, y);
+    });
+
+    // nhãn X (thưa)
+    ctx.textAlign="center"; ctx.textBaseline="top";
+    const step=Math.max(1, Math.round(n/12));
+    for(let i=0;i<n;i+=step) ctx.fillText(data[i].level, xOf(i), y0+H+6);
+
+    // đường + vùng tô
+    ctx.beginPath();
+    data.forEach((l,i) => { const x=xOf(i), y=yOf(l._diff); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.strokeStyle="rgba(255,210,63,.9)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.lineTo(xOf(n-1), y0+H); ctx.lineTo(xOf(0), y0+H); ctx.closePath();
+    const g=ctx.createLinearGradient(0,y0,0,y0+H);
+    g.addColorStop(0,"rgba(255,210,63,.22)"); g.addColorStop(1,"rgba(255,210,63,0)");
+    ctx.fillStyle=g; ctx.fill();
+
+    // điểm
+    chartPts=[];
+    data.forEach((l,i) => {
+      const x=xOf(i), y=yOf(l._diff);
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2);
+      ctx.fillStyle=tierColor(l._diff); ctx.fill();
+      chartPts.push({x,y,l});
+    });
+  }
+
+  function openChart(){ chartModal.classList.add("show"); requestAnimationFrame(drawChart); }
+  function closeChart(){ chartModal.classList.remove("show"); chartTip.style.display="none"; }
+
+  document.getElementById("chartBtn").addEventListener("click", openChart);
+  document.getElementById("chartClose").addEventListener("click", closeChart);
+  chartModal.addEventListener("click", e => { if (e.target === chartModal) closeChart(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeChart(); });
+  window.addEventListener("resize", () => { if (chartModal.classList.contains("show")) drawChart(); });
+
+  chartCanvas.addEventListener("mousemove", e => {
+    if (!chartPts.length) return;
+    const rect = chartCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best=null, bd=1e9;
+    for (const p of chartPts){ const d=Math.abs(p.x-mx); if (d<bd){ bd=d; best=p; } }
+    if (best && bd < 14){
+      chartTip.style.display="block";
+      chartTip.style.left = (chartCanvas.offsetLeft + best.x) + "px";
+      chartTip.style.top  = (chartCanvas.offsetTop + best.y - 8) + "px";
+      const [lab] = tier(best.l._diff);
+      chartTip.innerHTML = `Level <b>${best.l.level}</b> · <b style="color:${tierColor(best.l._diff)}">${best.l._diff}%</b> ${lab}`;
+    } else chartTip.style.display="none";
+  });
+  chartCanvas.addEventListener("mouseleave", () => { chartTip.style.display="none"; });
+
+  // Chỉnh thời gian -> cập nhật độ khó realtime (không re-render cả bảng)
+  rowsEl.addEventListener("input", e => {
+    if (!e.target.classList.contains("timer")) return;
+    const l = byLevel[e.target.dataset.lvl];
+    if (!l) return;
+    l._timer = Math.max(1, +e.target.value || 0);
+    const d = computeDiff(l); l._diff = d.total; l._parts = d.parts;
+    const cell = rowsEl.querySelector('.diff[data-lvl="' + l.level + '"]');
+    if (cell){
+      cell.innerHTML = diffCellInner(l);
+      const bar = cell.querySelector(".bar > i");
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = Math.min(100, l._diff) + "%"; }));
+    }
+    updateAvg();
+  });
+
+  searchEl.addEventListener("input", render);
+  sortEl.addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>

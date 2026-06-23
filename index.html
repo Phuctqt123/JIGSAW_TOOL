@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jigsaw — Xếp hình</title>
+<style>
+  :root{
+    --gap: 3px; --radius: 10px;
+    --bg: #0f1226; --bg2: #171a3a; --card: #1d2150;
+    --accent: #ffd23f; --accent2: #ff5d8f;
+    --text: #eef0ff; --muted: #9aa0d8;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; height:100%; }
+  body{
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #2a2f6b 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #3a1f4f 0%, transparent 55%),
+      var(--bg);
+    min-height:100%; display:flex; flex-direction:column; align-items:center;
+    padding: 24px 16px 48px;
+  }
+  h1{
+    margin:0 0 4px; font-size: clamp(28px, 5vw, 44px); letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800;
+  }
+  .subtitle{ color: var(--muted); margin: 0 0 20px; font-size: 14px; text-align:center; }
+  .layout{ display:flex; gap: 28px; align-items:flex-start; flex-wrap:wrap; justify-content:center; }
+
+  .panel{
+    background: linear-gradient(180deg, var(--card), var(--bg2));
+    border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 18px;
+    width: 270px; box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  .panel h2{ font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 10px; }
+  .section{ margin-bottom: 20px; }
+  .btn-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  button{
+    cursor:pointer; border:none; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:600;
+    color: var(--text); background: rgba(255,255,255,.08);
+    transition: transform .08s ease, background .15s ease;
+  }
+  button:hover{ background: rgba(255,255,255,.16); }
+  button:active{ transform: scale(.96); }
+  button:disabled{ opacity:.5; cursor:not-allowed; }
+  button.diff.active{ background: linear-gradient(90deg, var(--accent), #ffb02e); color:#231a00; }
+  button.primary{ background: linear-gradient(90deg, var(--accent2), #ff8aa9); color:#3a0016; width:100%; }
+
+  .stats{ display:flex; gap:10px; }
+  .stat{ flex:1; background: rgba(0,0,0,.25); border-radius:10px; padding:10px; text-align:center; }
+  .stat .num{ font-size:22px; font-weight:800; color: var(--accent); }
+  .stat .lbl{ font-size:11px; color: var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .toggle{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px;
+    background: rgba(0,0,0,.2); padding:10px 12px; border-radius:10px; cursor:pointer; user-select:none;
+  }
+  .ref-wrap{ margin-top:10px; }
+  .ref-wrap img{ width:100%; border-radius:10px; display:block; border:1px solid rgba(255,255,255,.12); }
+  .hint{ font-size:12px; color:var(--muted); line-height:1.5; }
+  .upload-label{
+    display:block; text-align:center; background:rgba(255,255,255,.08);
+    padding:10px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600;
+  }
+  .upload-label:hover{ background:rgba(255,255,255,.16); }
+  input[type=file]{ display:none; }
+
+  /* ---- Đánh giá độ khó ---- */
+  .diffi-total{ display:flex; align-items:baseline; gap:8px; margin:4px 0 10px; }
+  .diffi-total .pct{ font-size:34px; font-weight:900; color:var(--accent); }
+  .diffi-total .lab{ font-size:14px; font-weight:700; }
+  .factor{ margin-bottom:9px; }
+  .factor .fr{ display:flex; justify-content:space-between; font-size:12px; color:var(--text); margin-bottom:3px; }
+  .factor .fr .w{ color:var(--muted); }
+  .bar{ height:8px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; }
+  .bar > i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#46e07a,#ffd23f,#ff5d5d); }
+
+  /* ---------- Khu vực chơi ---------- */
+  .stage{ position:relative; }
+  .board{
+    position:relative; display:grid; width: min(86vw, 440px); background: #0a0c1f;
+    border-radius: 14px; padding: 6px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06);
+    touch-action:none;
+  }
+  .piece{
+    position:relative; background-repeat:no-repeat; border-radius: var(--radius);
+    margin: var(--gap); box-shadow: 0 2px 6px rgba(0,0,0,.45); cursor: grab;
+    transition: margin .18s ease, border-radius .18s ease, box-shadow .12s ease, opacity .12s ease;
+    -webkit-user-select:none; user-select:none;
+  }
+  .piece:active{ cursor: grabbing; }
+  .piece.c-top   { margin-top:0;    border-top-left-radius:0;    border-top-right-radius:0; }
+  .piece.c-bottom{ margin-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .piece.c-left  { margin-left:0;   border-top-left-radius:0;    border-bottom-left-radius:0; }
+  .piece.c-right { margin-right:0;  border-top-right-radius:0;   border-bottom-right-radius:0; }
+  .piece.merged{ box-shadow:none; }
+  .piece.drag-source{ opacity:.28; }
+  .piece.drop-target{ outline: 3px solid #46e07a; outline-offset:-3px; z-index:3; }
+  .piece.drop-invalid{ outline: 3px solid #ff5d5d; outline-offset:-3px; z-index:3; }
+
+  .ghost{
+    position:fixed; pointer-events:none; z-index:9999; box-shadow:0 18px 36px rgba(0,0,0,.6);
+    opacity:.95; transition:none; overflow:hidden; border-radius:8px;
+  }
+  .ghost > div{ position:absolute; background-repeat:no-repeat; }
+
+  .win{
+    position:absolute; inset:6px; border-radius:12px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; background: rgba(8,10,28,.72); backdrop-filter: blur(3px);
+    opacity:0; pointer-events:none; transition: opacity .4s ease; text-align:center; padding:20px;
+  }
+  .win.show{ opacity:1; pointer-events:auto; }
+  .win .big{ font-size:40px; font-weight:900;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .win p{ color:var(--text); margin:6px 0 16px; }
+
+  @media (max-width:760px){
+    .layout{ flex-direction:column-reverse; align-items:center; }
+    .panel{ width: min(86vw,440px); }
+  }
+</style>
+</head>
+<body>
+  <h1>JIGSAW</h1>
+  <p class="subtitle">Kéo một mảnh (hoặc cả khối đã ghép) thả sang vị trí khác · ghép đúng để dính thành khối lớn hơn</p>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="section">
+        <h2>Độ khó</h2>
+        <div class="btn-row">
+          <button class="diff" data-n="3">Dễ · 3×3</button>
+          <button class="diff" data-n="4">Thường · 4×4</button>
+          <button class="diff" data-n="5">Khó · 5×5</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Trò chơi</h2>
+        <button class="primary" id="newGame">🔀 Trộn &amp; chơi lại</button>
+        <button id="downloadZip" style="width:100%;margin-top:8px">📦 Xuất game (.zip)</button>
+        <label class="upload-label" for="importZip" style="margin-top:8px">📥 Nhập từ .zip</label>
+        <input type="file" id="importZip" accept=".zip,application/zip" />
+        <label class="upload-label" for="importFolder" style="margin-top:8px">🗂️ Nhập từ folder</label>
+        <input type="file" id="importFolder" webkitdirectory directory multiple />
+        <p class="hint" id="importStatus" style="margin-top:8px;display:none"></p>
+      </div>
+
+      <div class="section">
+        <h2>Đánh giá độ khó</h2>
+        <button class="primary" id="rateBtn">🎯 Chấm độ khó</button>
+        <div id="diffiResult" style="margin-top:12px"></div>
+      </div>
+
+      <div class="section">
+        <h2>Thông số</h2>
+        <div class="stats">
+          <div class="stat"><div class="num" id="moves">0</div><div class="lbl">Lượt</div></div>
+          <div class="stat"><div class="num" id="time">0:00</div><div class="lbl">Thời gian</div></div>
+          <div class="stat"><div class="num" id="progress">0%</div><div class="lbl">Hoàn thành</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Hình mẫu</h2>
+        <label class="toggle"><span>Hiện hình mẫu</span><input type="checkbox" id="showRef" checked /></label>
+        <div class="ref-wrap" id="refWrap"><img id="refImg" alt="hình mẫu" /></div>
+      </div>
+
+      <div class="section">
+        <h2>Ảnh của bạn</h2>
+        <label class="upload-label" for="file">📷 Tải ảnh khác lên</label>
+        <input type="file" id="file" accept="image/*" />
+        <p class="hint" style="margin-top:8px">Hoặc giữ ảnh mẫu mặc định. Ảnh được cắt theo lưới đã chọn.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="board" id="board"></div>
+      <div class="win" id="win">
+        <div class="big">🎉 HOÀN THÀNH!</div>
+        <p id="winText">Bạn đã ghép xong bức hình.</p>
+        <button class="primary" id="winNew" style="max-width:200px">Chơi ván mới</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const SAMPLE_IMG = "images (1).jpg";
+
+  // ----- Trạng thái -----
+  let n = 4;
+  let pieces = [];
+  let imgUrl = SAMPLE_IMG;
+  let imgBytes = null;       // Uint8Array ảnh hiện tại (nếu có sẵn)
+  let imgMime = "image/jpeg";
+  let presetColor = null;    // điểm "phổ màu" tính sẵn (truyền từ bảng level qua URL)
+  let presetClusters = [];   // cụm ghép sẵn của level (từ flag) -> dựng bàn đúng level
+  let aspect = 1.5;
+  let moves = 0;
+  let timer = null, seconds = 0, started = false, solved = false;
+
+  // ----- DOM -----
+  const board   = document.getElementById("board");
+  const movesEl = document.getElementById("moves");
+  const timeEl  = document.getElementById("time");
+  const progEl  = document.getElementById("progress");
+  const refImg  = document.getElementById("refImg");
+  const refWrap = document.getElementById("refWrap");
+  const winEl   = document.getElementById("win");
+  const winText = document.getElementById("winText");
+
+  // ---------- Tiện ích ----------
+  const row = (id) => Math.floor(id / n);
+  const col = (id) => id % n;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+  function loadImage(url){
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im); im.onerror = rej; im.src = url;
+    });
+  }
+
+  // Phân tích flag "2+5+7" -> [5,7] (số đầu = số cụm, còn lại = kích thước)
+  function parseClusters(flag){
+    if (!flag || flag === "0") return [];
+    const parts = String(flag).split("+").map(s => parseInt(s,10)).filter(x => !isNaN(x));
+    return parts.length > 1 ? parts.slice(1) : [];
+  }
+
+  // Dựng bàn giữ các cụm ghép sẵn (khối liền tại vị trí đúng), phần còn lại trộn ngẫu nhiên
+  function makeClusterBoard(clusters){
+    const N = n*n, fixed = new Array(N).fill(false);
+    for (const k of clusters){
+      if (k <= 0 || k > N) continue;
+      const free = []; for (let i=0;i<N;i++) if (!fixed[i]) free.push(i);
+      if (free.length < k) break;
+      const seed = free[(Math.random()*free.length)|0];
+      const inblock = new Set([seed]); const block = [seed];
+      while (block.length < k){
+        const cands = [];
+        for (const c of block){
+          const r=(c/n)|0, cc=c%n, nb=[];
+          if (r>0) nb.push(c-n); if (r<n-1) nb.push(c+n);
+          if (cc>0) nb.push(c-1); if (cc<n-1) nb.push(c+1);
+          for (const x of nb) if (!fixed[x] && !inblock.has(x)) cands.push(x);
+        }
+        if (!cands.length) break;
+        const pick = cands[(Math.random()*cands.length)|0];
+        inblock.add(pick); block.push(pick);
+      }
+      for (const c of block) fixed[c] = true;
+    }
+    const res = new Array(N), fs = [], fp = [];
+    for (let i=0;i<N;i++){ if (fixed[i]) res[i]=i; else { fs.push(i); fp.push(i); } }
+    for (let i=fp.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [fp[i],fp[j]]=[fp[j],fp[i]]; }
+    fs.forEach((s,idx) => res[s] = fp[idx]);
+    return res;
+  }
+
+  function shuffle(){
+    if (presetClusters.length){ pieces = makeClusterBoard(presetClusters); return; }
+    do {
+      pieces = Array.from({length: n*n}, (_, i) => i);
+      for (let i = pieces.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+      }
+    } while (isSolved());   // random tự do; chỉ tránh trộn ra đúng luôn
+  }
+
+  function isSolved(){ return pieces.every((id, slot) => id === slot); }
+
+  // ---------- Vẽ bảng ----------
+  async function setup(fixedPieces){
+    const im = await loadImage(imgUrl).catch(() => null);
+    if (im) aspect = im.naturalHeight / im.naturalWidth;
+    refImg.src = imgUrl;
+    resetState();
+    if (fixedPieces && fixedPieces.length === n*n) pieces = fixedPieces.slice();
+    else shuffle();
+    render();
+    updateDifficulty();
+  }
+
+  function resetState(){
+    moves = 0; seconds = 0; started = false; solved = false;
+    clearInterval(timer); timer = null;
+    movesEl.textContent = "0"; timeEl.textContent = "0:00"; progEl.textContent = "0%";
+    winEl.classList.remove("show");
+  }
+
+  function render(){
+    board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    board.style.aspectRatio = `1 / ${aspect}`;
+    board.innerHTML = "";
+    pieces.forEach((id, slot) => {
+      const d = document.createElement("div");
+      d.className = "piece"; d.dataset.slot = slot;
+      d.style.backgroundImage = `url("${imgUrl}")`;
+      d.style.backgroundSize  = `${n * 100}% ${n * 100}%`;
+      const px = n === 1 ? 0 : (col(id) / (n - 1)) * 100;
+      const py = n === 1 ? 0 : (row(id) / (n - 1)) * 100;
+      d.style.backgroundPosition = `${px}% ${py}%`;
+      d.addEventListener("pointerdown", onPointerDown);
+      board.appendChild(d);
+    });
+    updateConnections();
+    updateProgress();
+  }
+
+  function updateConnections(){
+    const cells = board.children;
+    for (let i = 0; i < cells.length; i++) cells[i].classList.remove("c-top","c-right","c-bottom","c-left","merged");
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+      const slot = r*n + c, a = pieces[slot], el = cells[slot];
+      if (c < n-1){ const b = pieces[slot+1]; if (row(a)===row(b)&&col(a)+1===col(b)){ el.classList.add("c-right"); cells[slot+1].classList.add("c-left"); } }
+      if (r < n-1){ const b = pieces[slot+n]; if (col(a)===col(b)&&row(a)+1===row(b)){ el.classList.add("c-bottom"); cells[slot+n].classList.add("c-top"); } }
+    }
+    for (let i = 0; i < cells.length; i++){
+      const cl = cells[i].classList;
+      if (cl.contains("c-top")||cl.contains("c-right")||cl.contains("c-bottom")||cl.contains("c-left")) cl.add("merged");
+    }
+  }
+
+  function updateProgress(){
+    const totalPairs = 2*n*(n-1);
+    let good = 0;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+      const a = pieces[r*n+c];
+      if (c < n-1){ const b = pieces[r*n+c+1]; if (row(a)===row(b)&&col(a)+1===col(b)) good++; }
+      if (r < n-1){ const b = pieces[(r+1)*n+c]; if (col(a)===col(b)&&row(a)+1===row(b)) good++; }
+    }
+    progEl.textContent = totalPairs ? Math.round(good/totalPairs*100) + "%" : "0%";
+  }
+
+  // ---------- Nhóm (khối đã ghép) ----------
+  const relRight = (s) => { const a = pieces[s], b = pieces[s+1]; return row(a)===row(b)&&col(a)+1===col(b); };
+  const relDown  = (s) => { const a = pieces[s], b = pieces[s+n]; return col(a)===col(b)&&row(a)+1===row(b); };
+
+  function groupOf(slot){
+    const parent = Array.from({length: n*n}, (_, i) => i);
+    const find = (x) => { while (parent[x] !== x){ parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+    const union = (a, b) => { parent[find(a)] = find(b); };
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+      const s = r*n + c;
+      if (c < n-1 && relRight(s)) union(s, s+1);
+      if (r < n-1 && relDown(s))  union(s, s+n);
+    }
+    const root = find(slot), out = [];
+    for (let i = 0; i < n*n; i++) if (find(i) === root) out.push(i);
+    return out;
+  }
+
+  function moveGroup(groupSlots, dr, dc){
+    if (dr === 0 && dc === 0) return;
+    for (const s of groupSlots){
+      const nr = row(s)+dr, nc = col(s)+dc;
+      if (nr < 0 || nr >= n || nc < 0 || nc >= n) return;
+    }
+    const destSlots = groupSlots.map(s => (row(s)+dr)*n + (col(s)+dc));
+    const groupIds  = groupSlots.map(s => pieces[s]);
+    const Gset = new Set(groupSlots), Dset = new Set(destSlots);
+    const vacated  = groupSlots.filter(s => !Dset.has(s));
+    const incoming = destSlots.filter(d => !Gset.has(d));
+    const displaced = incoming.map(d => pieces[d]);
+    const result = pieces.slice();
+    destSlots.forEach((d, k) => { result[d] = groupIds[k]; });
+    vacated.forEach((s, j)   => { result[s] = displaced[j]; });
+    pieces = result;
+    moves++; movesEl.textContent = moves; startTimer();
+    render();
+    if (isSolved()) win();
+  }
+
+  // ---------- Kéo–thả cả khối ----------
+  let drag = null;
+
+  function onPointerDown(e){
+    if (solved) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const anchor = +el.dataset.slot;
+    const groupSlots = groupOf(anchor);
+    const rect = el.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    let minR = n, minC = n, maxR = 0, maxC = 0;
+    for (const s of groupSlots){ minR = Math.min(minR, row(s)); minC = Math.min(minC, col(s)); maxR = Math.max(maxR, row(s)); maxC = Math.max(maxC, col(s)); }
+    const ghost = document.createElement("div");
+    ghost.className = "ghost";
+    ghost.style.width  = (maxC - minC + 1) * w + "px";
+    ghost.style.height = (maxR - minR + 1) * h + "px";
+    for (const s of groupSlots){
+      const cell = board.children[s];
+      const p = document.createElement("div");
+      p.style.left = (col(s) - minC) * w + "px";
+      p.style.top  = (row(s) - minR) * h + "px";
+      p.style.width = w + "px"; p.style.height = h + "px";
+      p.style.backgroundImage = cell.style.backgroundImage;
+      p.style.backgroundSize = cell.style.backgroundSize;
+      p.style.backgroundPosition = cell.style.backgroundPosition;
+      ghost.appendChild(p); cell.classList.add("drag-source");
+    }
+    document.body.appendChild(ghost);
+    const grabDX = (col(anchor) - minC) * w + (e.clientX - rect.left);
+    const grabDY = (row(anchor) - minR) * h + (e.clientY - rect.top);
+    drag = { anchor, groupSlots, ghost, grabDX, grabDY, highlighted: [], valid: false, dr: 0, dc: 0 };
+    moveGhost(e);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  }
+
+  function moveGhost(e){
+    drag.ghost.style.left = (e.clientX - drag.grabDX) + "px";
+    drag.ghost.style.top  = (e.clientY - drag.grabDY) + "px";
+  }
+  function slotUnder(e){
+    drag.ghost.style.display = "none";
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    drag.ghost.style.display = "";
+    return (t && t.classList.contains("piece")) ? +t.dataset.slot : null;
+  }
+  function clearHighlight(){
+    drag.highlighted.forEach(s => board.children[s].classList.remove("drop-target", "drop-invalid"));
+    drag.highlighted = [];
+  }
+  function onPointerMove(e){
+    if (!drag) return;
+    moveGhost(e); clearHighlight();
+    const hover = slotUnder(e);
+    drag.valid = false;
+    if (hover === null) return;
+    const dr = row(hover) - row(drag.anchor), dc = col(hover) - col(drag.anchor);
+    drag.dr = dr; drag.dc = dc;
+    const dest = []; let ok = (dr !== 0 || dc !== 0);
+    for (const s of drag.groupSlots){
+      const nr = row(s)+dr, nc = col(s)+dc;
+      if (nr < 0 || nr >= n || nc < 0 || nc >= n){ ok = false; break; }
+      dest.push(nr*n + nc);
+    }
+    drag.valid = ok;
+    const cls = ok ? "drop-target" : "drop-invalid";
+    const cells = ok ? dest : drag.groupSlots;
+    cells.forEach(s => { board.children[s].classList.add(cls); drag.highlighted.push(s); });
+  }
+  function onPointerUp(){
+    if (!drag) return;
+    clearHighlight();
+    drag.groupSlots.forEach(s => board.children[s].classList.remove("drag-source"));
+    drag.ghost.remove();
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    const { groupSlots, dr, dc, valid } = drag;
+    drag = null;
+    if (valid) moveGroup(groupSlots, dr, dc);
+  }
+
+  // ---------- Đồng hồ + thắng ----------
+  function startTimer(){
+    if (started) return;
+    started = true;
+    timer = setInterval(() => {
+      seconds++;
+      const m = Math.floor(seconds/60), s = seconds%60;
+      timeEl.textContent = `${m}:${s.toString().padStart(2,"0")}`;
+    }, 1000);
+  }
+  function win(){
+    solved = true;
+    clearInterval(timer);
+    winText.textContent = `Bạn ghép xong trong ${timeEl.textContent} với ${moves} lượt. Tuyệt vời!`;
+    setTimeout(() => winEl.classList.add("show"), 250);
+  }
+
+  // ============================================================
+  //  ĐÁNH GIÁ ĐỘ KHÓ
+  // ============================================================
+  const WEIGHTS = { pieces: 0.40, colorSim: 0.25, scatter: 0.15, unmerged: 0.10, homeDist: 0.10 };
+
+  // sRGB(0..255) -> Lab (cảm nhận thị giác). Khoảng cách Lab ~ sát mắt người hơn RGB.
+  function rgb2lab(r, g, b){
+    r/=255; g/=255; b/=255;
+    r = r > 0.04045 ? Math.pow((r+0.055)/1.055, 2.4) : r/12.92;
+    g = g > 0.04045 ? Math.pow((g+0.055)/1.055, 2.4) : g/12.92;
+    b = b > 0.04045 ? Math.pow((b+0.055)/1.055, 2.4) : b/12.92;
+    let x = (r*0.4124 + g*0.3576 + b*0.1805) / 0.95047;
+    let y = (r*0.2126 + g*0.7152 + b*0.0722);
+    let z = (r*0.0193 + g*0.1192 + b*0.9505) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787*t + 16/116);
+    x = f(x); y = f(y); z = f(z);
+    return [116*y - 16, 500*(x - y), 200*(y - z)];
+  }
+  const deltaE = (a, b) => Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2);
+
+  // Chấm "khó do màu" theo góc nhìn người chơi:
+  //  - mảnh càng KHÁC nhau (khoảng cách màu lớn) -> dễ nhận ra -> dễ
+  //  - mỗi mảnh càng có CHI TIẾT/texture (sáng-tối biến thiên) -> dễ định vị -> dễ
+  //  Chỉ khi ảnh vừa đồng màu vừa phẳng lì mới bị chấm khó cao.
+  async function colorSimilarity(){
+    const im = await loadImage(imgUrl);
+    const S = 12, W = n*S, H = n*S;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(im, 0, 0, W, H);
+    const data = ctx.getImageData(0, 0, W, H).data;   // có thể ném lỗi nếu canvas bị "tainted"
+
+    const labs = [], tex = [];   // màu trung bình (Lab) + độ chi tiết của từng mảnh
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+      let R=0,G=0,B=0, sumL=0, sumL2=0, cnt=0;
+      for (let y=r*S; y<r*S+S; y++) for (let x=c*S; x<c*S+S; x++){
+        const i = (y*W+x)*4;
+        R+=data[i]; G+=data[i+1]; B+=data[i+2];
+        const lum = 0.2126*data[i] + 0.7152*data[i+1] + 0.0722*data[i+2];
+        sumL += lum; sumL2 += lum*lum; cnt++;
+      }
+      labs.push(rgb2lab(R/cnt, G/cnt, B/cnt));
+      tex.push(Math.sqrt(Math.max(0, sumL2/cnt - (sumL/cnt)**2)));
+    }
+
+    const P = labs.length;
+    if (P < 2) return 0;
+    const REF_DE  = 25;   // deltaE để 2 mảnh "khác rõ" với mắt người
+    const REF_TEX = 45;   // texture đủ để mảnh dễ định vị (yếu tố phụ)
+    let sum = 0;
+    for (let i = 0; i < P; i++){
+      let minDE = Infinity;                                   // khoảng cách màu tới mảnh GẦN nhất
+      for (let j = 0; j < P; j++){ if (j !== i){ const d = deltaE(labs[i], labs[j]); if (d < minDE) minDE = d; } }
+      const confuse = clamp(1 - minDE/REF_DE, 0, 1);          // có mảnh khác màu na ná -> dễ nhầm -> khó
+      const texFac  = clamp(tex[i]/REF_TEX, 0, 1);            // mảnh có chi tiết -> bớt khó
+      sum += confuse * (1 - 0.4*texFac);
+    }
+    return clamp(sum / P, 0, 1);   // trung bình "độ khó nhận biết" các mảnh: cao = nhiều mảnh dễ nhầm
+  }
+
+  async function analyzeDifficulty(){
+    // 1) Số mảnh — đường cong bão hòa: dốc khi n nhỏ, thoải dần tiến tới 100%.
+    //    Khoảng cách tới 100% giảm 1 nửa mỗi khi tăng 1 cạnh.
+    //    n=3→20%, 4→60%, 5→80%, 6→90%, 7→95%, 8→97.5% …
+    const piecesScore = clamp(1 - 0.2 * Math.pow(2, 5 - n), 0, 1);
+
+    // vị trí hiện tại của từng id
+    const pos = []; pieces.forEach((id, slot) => { pos[id] = slot; });
+    const manhattan = (s1, s2) => Math.abs(row(s1)-row(s2)) + Math.abs(col(s1)-col(s2));
+    const denom = Math.max(1, 2*(n-1) - 1);
+
+    // 2) Mảnh ghép-được ở xa nhau (xét mọi cặp kề trong lời giải)
+    let sum=0, cnt=0;
+    for (let r=0;r<n;r++) for (let c=0;c<n;c++){
+      const id = r*n+c;
+      if (c < n-1){ sum += clamp((manhattan(pos[id], pos[id+1]) - 1)/denom, 0, 1); cnt++; }
+      if (r < n-1){ sum += clamp((manhattan(pos[id], pos[id+n]) - 1)/denom, 0, 1); cnt++; }
+    }
+    const scatterScore = cnt ? sum/cnt : 0;
+
+    // 3) Mức đã ghép sẵn -> "chưa ghép sẵn" càng cao càng khó
+    const totalPairs = 2*n*(n-1);
+    let good = 0;
+    for (let r=0;r<n;r++) for (let c=0;c<n;c++){
+      const s = r*n+c, a = pieces[s];
+      if (c < n-1){ const b = pieces[s+1]; if (row(a)===row(b)&&col(a)+1===col(b)) good++; }
+      if (r < n-1){ const b = pieces[s+n]; if (col(a)===col(b)&&row(a)+1===row(b)) good++; }
+    }
+    const unmergedScore = totalPairs ? 1 - good/totalPairs : 1;
+
+    // 4) Mảnh ở xa vị trí ĐÚNG của nó (so với lời giải): mảnh id thuộc về ô id
+    let homeSum = 0;
+    const maxD = n > 1 ? 2*(n-1) : 1;
+    for (let id = 0; id < n*n; id++){
+      const s = pos[id];
+      homeSum += (Math.abs(row(s)-row(id)) + Math.abs(col(s)-col(id))) / maxD;
+    }
+    const homeScore = (n*n) ? homeSum/(n*n) : 0;
+
+    // 5) Phổ màu — ưu tiên dùng giá trị tính sẵn (tránh lỗi đọc pixel trên file://)
+    let colorScore = (presetColor != null) ? presetColor : null;
+    if (colorScore == null){ try { colorScore = await colorSimilarity(); } catch (_){ colorScore = null; } }
+
+    const factors = [
+      { key:"pieces",   label:"Số mảnh ("+(n*n)+")",         score: piecesScore,   weight: WEIGHTS.pieces },
+      { key:"colorSim", label:"Màu các mảnh giống nhau",      score: colorScore,    weight: WEIGHTS.colorSim },
+      { key:"scatter",  label:"Mảnh ghép-được ở xa nhau",     score: scatterScore,  weight: WEIGHTS.scatter },
+      { key:"unmerged", label:"Chưa ghép sẵn khối nào",       score: unmergedScore, weight: WEIGHTS.unmerged },
+      { key:"homeDist", label:"Mảnh ở xa so với lời giải",    score: homeScore,     weight: WEIGHTS.homeDist },
+    ];
+    let wsum=0, acc=0;
+    factors.forEach(f => { if (f.score != null){ wsum += f.weight; acc += f.weight*f.score; } });
+    const total = wsum ? Math.round(100 * acc/wsum) : 0;
+    return { total, factors };
+  }
+
+  function labelOf(p){
+    if (p <= 40) return ["Dễ", "#46e07a"];
+    if (p < 55) return ["Trung bình", "#ffd23f"];
+    if (p < 72) return ["Khó", "#ff9f43"];
+    return ["Rất khó", "#ff5d5d"];
+  }
+
+  async function updateDifficulty(){
+    const box = document.getElementById("diffiResult");
+    const { total, factors } = await analyzeDifficulty();
+    const [lab, color] = labelOf(total);
+    let html = `<div class="diffi-total"><span class="pct">${total}%</span><span class="lab" style="color:${color}">${lab}</span></div>`;
+    for (const f of factors){
+      const has = f.score != null;
+      const pct = has ? Math.round(f.score*100) : 0;
+      html += `<div class="factor">
+        <div class="fr"><span>${f.label}</span><span class="w">${has ? pct+"%" : "—"} · w${Math.round(f.weight*100)}</span></div>
+        <div class="bar"><i style="width:${pct}%${has?"":";opacity:.3"}"></i></div>
+      </div>`;
+    }
+    if (factors.find(f => f.key==="colorSim").score == null)
+      html += `<p class="hint">Không đọc được màu ảnh (mở bằng file:// với ảnh mẫu). Tải ảnh lên để chấm đủ phần màu.</p>`;
+    box.innerHTML = html;
+  }
+
+  // ============================================================
+  //  ĐÓNG GÓI / XUẤT (.zip thuần JS)
+  // ============================================================
+  function b64ToBytes(b64){
+    const bin = atob(b64); const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(bytes){
+    let bin = "", chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(bin);
+  }
+  async function getImageBytes(){
+    if (imgBytes) return { bytes: imgBytes, mime: imgMime };
+    try {
+      const r = await fetch(imgUrl); const buf = await r.arrayBuffer();
+      return { bytes: new Uint8Array(buf), mime: r.headers.get("content-type") || imgMime };
+    } catch (_){ /* file:// có thể chặn fetch -> thử canvas */ }
+    const im = await loadImage(imgUrl);
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    cv.getContext("2d").drawImage(im, 0, 0);
+    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/png" };
+  }
+
+  function crc32(bytes){
+    let table = crc32._t;
+    if (!table){
+      table = crc32._t = [];
+      for (let n2 = 0; n2 < 256; n2++){
+        let c = n2;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n2] = c >>> 0;
+      }
+    }
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 0xFF];
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buildZip(files){
+    const u16 = v => [v & 255, (v >>> 8) & 255];
+    const u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    const parts = [], central = []; let offset = 0;
+    for (const f of files){
+      const name = new TextEncoder().encode(f.name);
+      const data = f.data, crc = crc32(data);
+      const header = new Uint8Array([].concat(
+        u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0)
+      ));
+      parts.push(header, name, data);
+      central.push({ name, crc, size: data.length, offset });
+      offset += header.length + name.length + data.length;
+    }
+    const cd = []; let cdSize = 0;
+    for (const c of central){
+      const head = new Uint8Array([].concat(
+        u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(c.crc), u32(c.size), u32(c.size), u16(c.name.length),
+        u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.offset)
+      ));
+      cd.push(head, c.name); cdSize += head.length + c.name.length;
+    }
+    const end = new Uint8Array([].concat(
+      u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length),
+      u32(cdSize), u32(offset), u16(0)
+    ));
+    return new Blob(parts.concat(cd, [end]), { type: "application/zip" });
+  }
+
+  async function downloadZip(){
+    const dz = document.getElementById("downloadZip");
+    const old = dz.textContent; dz.disabled = true; dz.textContent = "⏳ Đang đóng gói…";
+    try {
+      const { bytes, mime } = await getImageBytes();
+      const ext = mime.indexOf("png") >= 0 ? "png" : (mime.indexOf("jpeg") >= 0 || mime.indexOf("jpg") >= 0) ? "jpg" : "img";
+      const imgName = "image." + ext;
+      const level = {
+        name: "Jigsaw level", grid: n, aspect: aspect, image: imgName,
+        solution: Array.from({ length: n*n }, (_, i) => i),
+        scramble: pieces.slice(),
+        note: "grid = số ô mỗi cạnh. solution[slot] = id đúng tại ô. scramble[slot] = id lúc bắt đầu. Mở index.html để chơi."
+      };
+      const jsonBytes = new TextEncoder().encode(JSON.stringify(level, null, 2));
+      const dataUrl = "data:" + mime + ";base64," + bytesToB64(bytes);
+      const html = buildPlayerHtml({ n, aspect, scramble: pieces.slice(), image: dataUrl });
+      const files = [
+        { name: imgName,     data: bytes },
+        { name: "level.json", data: jsonBytes },
+        { name: "index.html", data: new TextEncoder().encode(html) },
+      ];
+      const blob = buildZip(files);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "jigsaw-game.zip"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err){
+      alert("Không xuất được ảnh để đóng gói: " + err.message +
+        "\n\nMẹo: ảnh bạn tải lên thì luôn đóng gói được; ảnh mẫu mở trực tiếp từ ổ đĩa có thể bị chặn đọc.");
+    } finally {
+      dz.disabled = false; dz.textContent = old;
+    }
+  }
+
+  // index.html độc lập (ảnh nhúng sẵn) để chơi ngay khi mở
+  function buildPlayerHtml(level){
+    const LEVEL_JSON = JSON.stringify(level);
+    return '<!DOCTYPE html>\n<html lang="vi"><head><meta charset="UTF-8"/>\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1"/>\n<title>Jigsaw</title>\n<style>\n' +
+'*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,sans-serif;color:#eef0ff;background:radial-gradient(1000px 500px at 80% -10%,#2a2f6b,transparent 60%),#0f1226;display:flex;flex-direction:column;align-items:center;padding:24px 12px 40px}\n' +
+'h1{margin:0 0 12px;font-size:34px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#ffd23f,#ff5d8f);-webkit-background-clip:text;background-clip:text;color:transparent}\n' +
+'.bar{margin-bottom:14px;color:#9aa0d8;font-size:15px;display:flex;align-items:center;gap:12px}.bar b{color:#ffd23f;font-size:18px}\n' +
+'button{cursor:pointer;border:none;border-radius:10px;padding:9px 14px;font-weight:600;color:#3a0016;background:linear-gradient(90deg,#ff5d8f,#ff8aa9)}\n' +
+'.stage{position:relative}.board{position:relative;display:grid;width:min(88vw,460px);background:#0a0c1f;border-radius:14px;padding:6px;box-shadow:0 24px 60px rgba(0,0,0,.55);touch-action:none}\n' +
+'.piece{position:relative;background-repeat:no-repeat;border-radius:10px;margin:3px;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:grab;transition:margin .18s,border-radius .18s,box-shadow .12s,opacity .12s;user-select:none}\n' +
+'.piece:active{cursor:grabbing}.piece.c-top{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}.piece.c-bottom{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}.piece.c-left{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}.piece.c-right{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}.piece.merged{box-shadow:none}\n' +
+'.piece.drag-source{opacity:.28}.piece.drop-target{outline:3px solid #46e07a;outline-offset:-3px;z-index:3}.piece.drop-invalid{outline:3px solid #ff5d5d;outline-offset:-3px;z-index:3}\n' +
+'.ghost{position:fixed;pointer-events:none;z-index:9999;box-shadow:0 18px 36px rgba(0,0,0,.6);opacity:.95;overflow:hidden;border-radius:8px}.ghost>div{position:absolute;background-repeat:no-repeat}\n' +
+'.win{position:absolute;inset:6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,10,28,.72);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .4s}.win.show{opacity:1;pointer-events:auto}.win .big{font-size:38px;font-weight:900;background:linear-gradient(90deg,#ffd23f,#ff5d8f);-webkit-background-clip:text;background-clip:text;color:transparent}\n' +
+'</style></head><body>\n<h1>JIGSAW</h1>\n<div class="bar"><b id="moves">0</b> lượt <button id="sh">🔀 Trộn lại</button></div>\n' +
+'<div class="stage"><div class="board" id="board"></div><div class="win" id="win"><div class="big">🎉 HOÀN THÀNH!</div><button id="again">Chơi lại</button></div></div>\n' +
+'<script>\n(function(){\nvar LEVEL=' + LEVEL_JSON + ';\n' +
+'var n=LEVEL.n,aspect=LEVEL.aspect,IMG=LEVEL.image,pieces=LEVEL.scramble.slice(),moves=0,solved=false,drag=null;\n' +
+'var board=document.getElementById("board"),movesEl=document.getElementById("moves"),winEl=document.getElementById("win");\n' +
+'function row(i){return Math.floor(i/n)}function col(i){return i%n}\n' +
+'function isSolved(){for(var i=0;i<pieces.length;i++)if(pieces[i]!==i)return false;return true}\n' +
+'function relR(s){var a=pieces[s],b=pieces[s+1];return row(a)===row(b)&&col(a)+1===col(b)}\n' +
+'function relD(s){var a=pieces[s],b=pieces[s+n];return col(a)===col(b)&&row(a)+1===row(b)}\n' +
+'function shuffle(){do{pieces=[];for(var i=0;i<n*n;i++)pieces.push(i);for(var j=pieces.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),x=pieces[j];pieces[j]=pieces[k];pieces[k]=x}}while(isSolved())}\n' +
+'function groupOf(slot){var p=[];for(var i=0;i<n*n;i++)p.push(i);function f(x){while(p[x]!==x){p[x]=p[p[x]];x=p[x]}return x}function u(a,b){p[f(a)]=f(b)}for(var r=0;r<n;r++)for(var c=0;c<n;c++){var s=r*n+c;if(c<n-1&&relR(s))u(s,s+1);if(r<n-1&&relD(s))u(s,s+n)}var rt=f(slot),o=[];for(var q=0;q<n*n;q++)if(f(q)===rt)o.push(q);return o}\n' +
+'function updateConn(){var cs=board.children,i;for(i=0;i<cs.length;i++)cs[i].className="piece";for(var r=0;r<n;r++)for(var c=0;c<n;c++){var s=r*n+c;if(c<n-1&&relR(s)){cs[s].classList.add("c-right");cs[s+1].classList.add("c-left")}if(r<n-1&&relD(s)){cs[s].classList.add("c-bottom");cs[s+n].classList.add("c-top")}}for(i=0;i<cs.length;i++){var cl=cs[i].classList;if(cl.contains("c-top")||cl.contains("c-right")||cl.contains("c-bottom")||cl.contains("c-left"))cl.add("merged")}}\n' +
+'function render(){board.style.gridTemplateColumns="repeat("+n+", 1fr)";board.style.aspectRatio="1 / "+aspect;board.innerHTML="";for(var slot=0;slot<pieces.length;slot++){var id=pieces[slot],d=document.createElement("div");d.className="piece";d.dataset.slot=slot;d.style.backgroundImage=\'url("\'+IMG+\'")\';d.style.backgroundSize=(n*100)+"% "+(n*100)+"%";var px=n===1?0:(col(id)/(n-1))*100,py=n===1?0:(row(id)/(n-1))*100;d.style.backgroundPosition=px+"% "+py+"%";d.addEventListener("pointerdown",onDown);board.appendChild(d)}updateConn()}\n' +
+'function moveGroup(g,dr,dc){if(dr===0&&dc===0)return;for(var i=0;i<g.length;i++){var s=g[i],nr=row(s)+dr,nc=col(s)+dc;if(nr<0||nr>=n||nc<0||nc>=n)return}var dest=g.map(function(s){return(row(s)+dr)*n+(col(s)+dc)}),ids=g.map(function(s){return pieces[s]}),G={},D={};g.forEach(function(s){G[s]=1});dest.forEach(function(d){D[d]=1});var vac=g.filter(function(s){return!D[s]}),inc=dest.filter(function(d){return!G[d]}),dis=inc.map(function(d){return pieces[d]}),res=pieces.slice();dest.forEach(function(d,k){res[d]=ids[k]});vac.forEach(function(s,j){res[s]=dis[j]});pieces=res;moves++;movesEl.textContent=moves;render();if(isSolved())win()}\n' +
+'function win(){solved=true;setTimeout(function(){winEl.classList.add("show")},250)}\n' +
+'function onDown(e){if(solved)return;e.preventDefault();var el=e.currentTarget,anchor=+el.dataset.slot,g=groupOf(anchor),rc=el.getBoundingClientRect(),w=rc.width,h=rc.height,minR=n,minC=n,maxR=0,maxC=0;g.forEach(function(s){minR=Math.min(minR,row(s));minC=Math.min(minC,col(s));maxR=Math.max(maxR,row(s));maxC=Math.max(maxC,col(s))});var gh=document.createElement("div");gh.className="ghost";gh.style.width=(maxC-minC+1)*w+"px";gh.style.height=(maxR-minR+1)*h+"px";g.forEach(function(s){var cell=board.children[s],pp=document.createElement("div");pp.style.left=(col(s)-minC)*w+"px";pp.style.top=(row(s)-minR)*h+"px";pp.style.width=w+"px";pp.style.height=h+"px";pp.style.backgroundImage=cell.style.backgroundImage;pp.style.backgroundSize=cell.style.backgroundSize;pp.style.backgroundPosition=cell.style.backgroundPosition;gh.appendChild(pp);cell.classList.add("drag-source")});document.body.appendChild(gh);var gx=(col(anchor)-minC)*w+(e.clientX-rc.left),gy=(row(anchor)-minR)*h+(e.clientY-rc.top);drag={anchor:anchor,g:g,gh:gh,gx:gx,gy:gy,hl:[],valid:false,dr:0,dc:0};mv(e);window.addEventListener("pointermove",onMove);window.addEventListener("pointerup",onUp)}\n' +
+'function mv(e){drag.gh.style.left=(e.clientX-drag.gx)+"px";drag.gh.style.top=(e.clientY-drag.gy)+"px"}\n' +
+'function under(e){drag.gh.style.display="none";var t=document.elementFromPoint(e.clientX,e.clientY);drag.gh.style.display="";return t&&t.classList.contains("piece")?+t.dataset.slot:null}\n' +
+'function clr(){drag.hl.forEach(function(s){board.children[s].classList.remove("drop-target","drop-invalid")});drag.hl=[]}\n' +
+'function onMove(e){if(!drag)return;mv(e);clr();var hv=under(e);drag.valid=false;if(hv===null)return;var dr=row(hv)-row(drag.anchor),dc=col(hv)-col(drag.anchor);drag.dr=dr;drag.dc=dc;var dest=[],ok=(dr!==0||dc!==0);for(var i=0;i<drag.g.length;i++){var s=drag.g[i],nr=row(s)+dr,nc=col(s)+dc;if(nr<0||nr>=n||nc<0||nc>=n){ok=false;break}dest.push(nr*n+nc)}drag.valid=ok;var cls=ok?"drop-target":"drop-invalid",cells=ok?dest:drag.g;cells.forEach(function(s){board.children[s].classList.add(cls);drag.hl.push(s)})}\n' +
+'function onUp(e){if(!drag)return;clr();drag.g.forEach(function(s){board.children[s].classList.remove("drag-source")});drag.gh.remove();window.removeEventListener("pointermove",onMove);window.removeEventListener("pointerup",onUp);var g=drag.g,dr=drag.dr,dc=drag.dc,v=drag.valid;drag=null;if(v)moveGroup(g,dr,dc)}\n' +
+'function restart(){solved=false;winEl.classList.remove("show");moves=0;movesEl.textContent="0";shuffle();render()}\n' +
+'document.getElementById("sh").addEventListener("click",restart);document.getElementById("again").addEventListener("click",restart);\n' +
+'render();\n})();\n<\/script>\n</body></html>';
+  }
+
+  // ============================================================
+  //  NHẬP MÀN CHƠI (.zip hoặc folder: ảnh + json)
+  // ============================================================
+  const importStatus = document.getElementById("importStatus");
+  function setImport(msg){ importStatus.style.display = "block"; importStatus.textContent = msg; }
+  function baseName(p){ return p.split(/[\/\\]/).pop(); }
+  function mimeOf(name){
+    const e = name.toLowerCase().split(".").pop();
+    return e === "png" ? "image/png" : e === "webp" ? "image/webp" : e === "gif" ? "image/gif" : "image/jpeg";
+  }
+  async function inflateRaw(bytes){
+    if (typeof DecompressionStream === "undefined") throw new Error("Trình duyệt không hỗ trợ giải nén .zip nén (deflate)");
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function readZip(arrayBuffer){
+    const bytes = new Uint8Array(arrayBuffer), dv = new DataView(arrayBuffer);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= 0; i--){ if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+    if (eocd < 0) throw new Error("File .zip không hợp lệ");
+    const count = dv.getUint16(eocd + 10, true);
+    let off = dv.getUint32(eocd + 16, true);
+    const out = {};
+    for (let k = 0; k < count; k++){
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      const method   = dv.getUint16(off + 10, true);
+      const compSize = dv.getUint32(off + 20, true);
+      const nameLen  = dv.getUint16(off + 28, true);
+      const extraLen = dv.getUint16(off + 30, true);
+      const cmtLen   = dv.getUint16(off + 32, true);
+      const localOff = dv.getUint32(off + 42, true);
+      const name = new TextDecoder().decode(bytes.subarray(off + 46, off + 46 + nameLen));
+      const lhNameLen  = dv.getUint16(localOff + 26, true);
+      const lhExtraLen = dv.getUint16(localOff + 28, true);
+      const dataStart  = localOff + 30 + lhNameLen + lhExtraLen;
+      const comp = bytes.subarray(dataStart, dataStart + compSize);
+      let data;
+      if (method === 0) data = comp;
+      else if (method === 8) data = await inflateRaw(comp);
+      else throw new Error("Kiểu nén không hỗ trợ ở " + name);
+      if (!name.endsWith("/")) out[baseName(name)] = data;
+      off += 46 + nameLen + extraLen + cmtLen;
+    }
+    return out;
+  }
+  async function importLevel(map){
+    const keys = Object.keys(map);
+    const jsonKey = keys.find(k => k.toLowerCase().endsWith(".json"));
+    if (!jsonKey) throw new Error("Thiếu file .json quy định cách xếp");
+    const level = JSON.parse(new TextDecoder().decode(map[jsonKey]));
+    let imgKey = level.image && map[baseName(level.image)] ? baseName(level.image) : null;
+    if (!imgKey) imgKey = keys.find(k => /\.(png|jpe?g|webp|gif)$/i.test(k));
+    if (!imgKey) throw new Error("Thiếu ảnh trong gói");
+    imgBytes = map[imgKey]; imgMime = mimeOf(imgKey);
+    imgUrl = "data:" + imgMime + ";base64," + bytesToB64(imgBytes);
+    presetColor = null; presetClusters = [];
+    n = level.grid || level.n || n;
+    document.querySelectorAll(".diff").forEach(b => b.classList.toggle("active", +b.dataset.n === n));
+    const scramble = Array.isArray(level.scramble) ? level.scramble : null;
+    await setup(scramble);
+  }
+
+  // ---------- Sự kiện giao diện ----------
+  document.querySelectorAll(".diff").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".diff").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      n = +btn.dataset.n;
+      presetColor = null; presetClusters = [];   // đổi lưới -> bỏ tham số tính sẵn của level
+      resetState(); shuffle(); render(); updateDifficulty();
+    });
+  });
+
+  document.getElementById("newGame").addEventListener("click", () => { resetState(); shuffle(); render(); updateDifficulty(); });
+  document.getElementById("winNew").addEventListener("click", () => { resetState(); shuffle(); render(); updateDifficulty(); });
+  document.getElementById("rateBtn").addEventListener("click", updateDifficulty);
+
+  document.getElementById("showRef").addEventListener("change", (e) => { refWrap.style.display = e.target.checked ? "block" : "none"; });
+
+  document.getElementById("file").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    imgBytes = new Uint8Array(await f.arrayBuffer());
+    imgMime  = f.type || "image/png";
+    imgUrl   = URL.createObjectURL(f);
+    presetColor = null; presetClusters = [];
+    setup();
+  });
+
+  document.getElementById("downloadZip").addEventListener("click", downloadZip);
+
+  document.getElementById("importZip").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try { setImport("Đang đọc .zip…"); await importLevel(await readZip(await f.arrayBuffer())); setImport("✅ Đã nhập màn chơi từ .zip!"); }
+    catch (err){ setImport("Lỗi: " + err.message); }
+    e.target.value = "";
+  });
+  document.getElementById("importFolder").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    try {
+      setImport("Đang đọc folder…");
+      const map = {};
+      for (const file of files) map[baseName(file.name)] = new Uint8Array(await file.arrayBuffer());
+      await importLevel(map); setImport("✅ Đã nhập màn chơi từ folder!");
+    } catch (err){ setImport("Lỗi: " + err.message); }
+    e.target.value = "";
+  });
+
+  // ---------- Khởi động ----------
+  // Mở 1 level cụ thể qua URL: index.html?n=4&img=assets/pics/P108.jpg
+  const params = new URLSearchParams(location.search);
+  const qn = parseInt(params.get("n"), 10);
+  const qimg = params.get("img");
+  const qcolor = parseFloat(params.get("color"));
+  if (qimg) imgUrl = decodeURIComponent(qimg);
+  if (qn >= 2 && qn <= 12) n = qn;
+  if (!isNaN(qcolor)) presetColor = qcolor;
+  presetClusters = parseClusters(params.get("flag"));
+  const activeBtn = document.querySelector('.diff[data-n="' + n + '"]');
+  (activeBtn || document.querySelector('.diff[data-n="4"]')).classList.add("active");
+  setup();
+})();
+</script>
+</body>
+</html>
