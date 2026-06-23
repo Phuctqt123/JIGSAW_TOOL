@@ -1,0 +1,17 @@
+# Xuất bản các trang tĩnh (lv10.html, index.html, levels.html) lên GitLab Pages.
+# Pages phục vụ nội dung trong thư mục public/ từ job tên "pages".
+pages:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - mkdir -p public
+    - cp *.html public/ 2>/dev/null || true
+    - cp *.js   public/ 2>/dev/null || true
+    - cp *.jpg  public/ 2>/dev/null || true
+    - cp -r assets public/assets 2>/dev/null || true
+    - echo "Đã xuất bản:" && ls -1 public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
