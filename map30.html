@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MAP 30×30 — cho vui 🎉</title>
+<style>
+  :root{ --bg:#0f1226; --card:#1d2150; --line:rgba(255,255,255,.08); --accent:#ffd23f; --accent2:#ff5d8f; --text:#eef0ff; --muted:#9aa0d8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--text); min-height:100vh;
+    background:radial-gradient(1000px 500px at 80% -10%,#2a2f6b,transparent 60%),var(--bg);
+    display:flex; flex-direction:column; align-items:center; padding:24px 14px 50px; }
+  h1{ margin:0 0 4px; font-size:clamp(24px,4vw,38px); font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub{ color:var(--muted); font-size:13px; margin:0 0 18px; }
+  .bar{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; justify-content:center; margin-bottom:16px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; box-shadow:0 14px 34px rgba(0,0,0,.4); }
+  .bar label{ font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+  input[type=range]{ width:180px; accent-color:var(--accent); }
+  button{ cursor:pointer; border:none; border-radius:10px; padding:10px 16px; font-weight:700; font-size:14px; color:#3a0016;
+    background:linear-gradient(90deg,var(--accent2),#ff8aa9); }
+  button.alt{ color:#231a00; background:linear-gradient(90deg,var(--accent),#ffb02e); }
+  button:active{ transform:scale(.96); }
+  .stat{ font-size:13px; color:var(--muted); }
+  .stat b{ color:var(--accent); font-size:18px; }
+  .stat .d{ color:var(--accent2); }
+  #board{ position:relative; width:min(92vw,620px); background:#0a0c1f; border-radius:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.06); overflow:hidden; }
+  .pc{ position:absolute; background-repeat:no-repeat; transition:left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1);
+    outline:.4px solid rgba(0,0,0,.18); }
+  .hint{ color:var(--muted); font-size:12px; margin-top:12px; }
+</style>
+</head>
+<body>
+  <h1>MAP 30×30 🎉</h1>
+  <p class="sub">900 mảnh từ 1 bức ảnh · bấm Trộn để xem nó “nổ tung”, Giải để bay về chỗ · (cho vui thôi)</p>
+
+  <div class="bar">
+    <label>Cỡ lưới: <b id="nlab" style="color:var(--accent)">30 × 30</b>
+      <input id="n" type="range" min="2" max="50" value="30">
+    </label>
+    <button id="shuffle">🔀 Trộn</button>
+    <button class="alt" id="solve">✅ Giải</button>
+    <div class="stat">Mảnh: <b id="cnt">900</b> · Độ khó: <b class="d" id="diff">—</b></div>
+  </div>
+
+  <div id="board"></div>
+  <p class="hint">Độ khó tính theo đúng công thức của tool (gồm “áp lực thời gian” 160s) — với 900 mảnh nó vượt xa 100% 😅</p>
+
+<script>
+(() => {
+  "use strict";
+  const IMG = "lv10.jpg";
+  const board = document.getElementById("board");
+  let n = 30, ASP = 1.5, pieces = [], divs = [];
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const row = i => Math.floor(i/n), col = i => i%n;
+
+  const img = new Image();
+  img.onload = () => { ASP = img.naturalHeight/img.naturalWidth; rebuild(); };
+  img.onerror = () => { rebuild(); };
+  img.src = IMG;
+
+  function boardSize(){
+    const W = board.clientWidth || Math.min(window.innerWidth*0.92, 620);
+    return { W, H: W*ASP };
+  }
+  function rebuild(){
+    const {W,H} = boardSize(); board.style.height = H + "px";
+    board.innerHTML = ""; divs = [];
+    pieces = Array.from({length:n*n}, (_,i)=>i);   // pieces[slot]=id, bắt đầu đúng
+    const cw = W/n, ch = H/n;
+    for(let id=0; id<n*n; id++){
+      const d = document.createElement("div"); d.className="pc";
+      d.style.width = cw+"px"; d.style.height = ch+"px";
+      d.style.backgroundImage = `url("${IMG}")`;
+      d.style.backgroundSize = `${n*100}% ${n*100}%`;
+      const px = n===1?0:(col(id)/(n-1))*100, py = n===1?0:(row(id)/(n-1))*100;
+      d.style.backgroundPosition = `${px}% ${py}%`;
+      board.appendChild(d); divs[id] = d;
+    }
+    layout(); updateStats();
+  }
+  function layout(){
+    const {W,H} = boardSize(); const cw = W/n, ch = H/n;
+    const pos = []; pieces.forEach((id,slot)=>pos[id]=slot);
+    for(let id=0; id<n*n; id++){
+      const s = pos[id];
+      divs[id].style.left = (s%n)*cw + "px";
+      divs[id].style.top  = Math.floor(s/n)*ch + "px";
+    }
+  }
+  function shuffle(){
+    for(let i=pieces.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; const t=pieces[i];pieces[i]=pieces[j];pieces[j]=t; }
+    layout(); updateStats();
+  }
+  function solve(){ pieces = Array.from({length:n*n},(_,i)=>i); layout(); updateStats(); }
+
+  // độ khó (rút gọn, dùng đúng công thức: pieces+color~0.6+scatter+unmerged+home + time 160s)
+  function difficulty(){
+    const N=n*n, R=i=>(i/n)|0, C=i=>i%n;
+    const pos=[]; pieces.forEach((id,s)=>pos[id]=s);
+    const manh=(a,b)=>Math.abs(R(a)-R(b))+Math.abs(C(a)-C(b));
+    const denom=Math.max(1,2*(n-1)-1), maxD=Math.max(1,2*(n-1));
+    let ss=0,sc=0,good=0,hsum=0;
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){ const id=r*n+c,a=pieces[id];
+      if(c<n-1){ ss+=clamp((manh(pos[id],pos[id+1])-1)/denom,0,1); sc++; const b=pieces[id+1]; if(R(a)===R(b)&&C(a)+1===C(b))good++; }
+      if(r<n-1){ ss+=clamp((manh(pos[id],pos[id+n])-1)/denom,0,1); sc++; const b=pieces[id+n]; if(C(a)===C(b)&&R(a)+1===R(b))good++; } }
+    for(let id=0;id<N;id++) hsum+=manh(pos[id],id)/maxD;
+    const seen=new Array(N).fill(false); let cyc=0;
+    for(let i=0;i<N;i++){ if(!seen[i]){ cyc++; let j=i; while(!seen[j]){seen[j]=true;j=pieces[j];} } }
+    const scatter=sc?ss/sc:0, home=hsum/N, unmerged=1-good/(2*n*(n-1)), est=N-cyc;
+    const base = 0.40*clamp(1-0.2*Math.pow(2,5-n),0,1) + 0.25*0.6 + 0.15*scatter + 0.10*unmerged + 0.10*home;
+    const pr = (est*2.5)/160;
+    return Math.round(100*(base + 0.25*pr));
+  }
+  function updateStats(){
+    document.getElementById("cnt").textContent = (n*n).toLocaleString();
+    document.getElementById("diff").textContent = difficulty() + "%";
+  }
+
+  document.getElementById("n").addEventListener("input", e => {
+    n = +e.target.value; document.getElementById("nlab").textContent = n+" × "+n; rebuild();
+  });
+  document.getElementById("shuffle").addEventListener("click", shuffle);
+  document.getElementById("solve").addEventListener("click", solve);
+  window.addEventListener("resize", () => { const {H}=boardSize(); board.style.height=H+"px"; layout(); });
+})();
+</script>
+</body>
+</html>

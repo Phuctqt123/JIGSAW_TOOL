@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tạo Level theo độ khó — Jigsaw</title>
+<style>
+  :root{ --bg:#0f1226; --bg2:#171a3a; --card:#1d2150; --line:rgba(255,255,255,.08);
+    --accent:#ffd23f; --accent2:#ff5d8f; --text:#eef0ff; --muted:#9aa0d8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; font-family:"Segoe UI",system-ui,sans-serif; color:var(--text);
+    background:radial-gradient(1100px 560px at 82% -10%,#2a2f6b,transparent 60%),var(--bg); padding:24px 16px 60px; }
+  .wrap{ max-width:1080px; margin:0 auto; }
+  a.back{ color:var(--accent); text-decoration:none; font-size:13px; } a.back:hover{ text-decoration:underline; }
+  h1{ margin:6px 0 4px; font-size:clamp(24px,4vw,38px); font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub{ color:var(--muted); font-size:14px; margin:0 0 18px; }
+  .panel{ background:linear-gradient(180deg,var(--card),var(--bg2)); border:1px solid var(--line); border-radius:16px;
+    padding:18px; box-shadow:0 16px 38px rgba(0,0,0,.45); margin-bottom:18px; }
+  .row{ display:flex; gap:18px; align-items:flex-end; flex-wrap:wrap; }
+  label.fld{ font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+  input[type=number]{ width:120px; padding:9px 11px; border-radius:9px; border:1px solid var(--line); background:rgba(0,0,0,.28); color:var(--text); font-size:14px; outline:none; }
+  input:focus{ border-color:var(--accent); }
+  .seg{ display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg button{ border:none; background:transparent; color:var(--text); padding:9px 14px; cursor:pointer; font-weight:700; }
+  .seg button.on{ background:linear-gradient(90deg,var(--accent),#ffb02e); color:#231a00; }
+  .uplabel{ display:inline-block; cursor:pointer; background:rgba(255,255,255,.08); padding:9px 14px; border-radius:9px; font-weight:600; font-size:14px; }
+  .uplabel:hover{ background:rgba(255,255,255,.16); } input[type=file]{ display:none; }
+  .thumb{ width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+  button.go{ cursor:pointer; border:none; border-radius:10px; padding:11px 20px; font-weight:800; font-size:15px; color:#3a0016;
+    background:linear-gradient(90deg,var(--accent2),#ff8aa9); box-shadow:0 6px 18px rgba(255,93,143,.35); }
+  button.go:disabled{ opacity:.55; cursor:not-allowed; }
+  button.ghostbtn{ cursor:pointer; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--text); border-radius:9px; padding:9px 13px; font-size:13px; font-weight:600; }
+  .note{ font-size:12px; color:var(--muted); margin-top:10px; }
+  .info{ font-size:14px; margin-bottom:12px; }
+  .gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; }
+  .cell{ background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .mini{ position:relative; display:grid; width:100%; border-radius:8px; overflow:hidden; background:#0a0c1f; }
+  .mini > div{ background-repeat:no-repeat; outline:.5px solid rgba(0,0,0,.22); }
+  .cell .d{ font-size:18px; font-weight:900; margin-top:8px; }
+  .cell .meta{ font-size:11px; color:var(--muted); margin:2px 0 8px; }
+  .cell .btns{ display:flex; gap:6px; justify-content:center; }
+  .cell .play{ border:none; cursor:pointer; border-radius:8px; padding:6px 12px; font-weight:700; font-size:12px; color:#3a0016; background:linear-gradient(90deg,var(--accent2),#ff8aa9); }
+  .cell .dl{ border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--text); border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; }
+
+  .modal{ position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; background:rgba(5,6,18,.74); backdrop-filter:blur(3px); }
+  .modal.show{ display:flex; }
+  .play-panel{ position:relative; background:linear-gradient(180deg,var(--card),var(--bg2)); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 30px 70px rgba(0,0,0,.6); }
+  .play-head{ display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:12px; }
+  .clock{ font-size:22px; font-weight:900; color:var(--accent); } .clock.low{ color:#ff5d5d; }
+  #pclose{ cursor:pointer; border:none; background:rgba(255,255,255,.1); color:var(--text); border-radius:8px; padding:6px 12px; font-size:15px; }
+  .pboard{ position:relative; display:grid; width:min(80vw,420px); background:#0a0c1f; border-radius:12px; padding:6px; touch-action:none; }
+  .piece{ position:relative; background-repeat:no-repeat; border-radius:9px; margin:3px; box-shadow:0 2px 6px rgba(0,0,0,.45);
+    cursor:grab; transition:margin .18s,border-radius .18s,box-shadow .12s,opacity .12s; user-select:none; }
+  .piece:active{ cursor:grabbing; }
+  .piece.c-top{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+  .piece.c-bottom{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .piece.c-left{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+  .piece.c-right{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+  .piece.merged{box-shadow:none}
+  .piece.drag-source{opacity:.28}
+  .piece.drop-target{outline:3px solid #46e07a;outline-offset:-3px;z-index:3}
+  .piece.drop-invalid{outline:3px solid #ff5d5d;outline-offset:-3px;z-index:3}
+  .ghost{position:fixed;pointer-events:none;z-index:9999;box-shadow:0 18px 36px rgba(0,0,0,.6);opacity:.95;overflow:hidden;border-radius:8px}
+  .ghost>div{position:absolute;background-repeat:no-repeat}
+  .pmsg{ text-align:center; font-size:24px; font-weight:900; margin-top:12px; min-height:28px; }
+  .hide{ display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="home.html">← Trang chính</a>
+  <h1>✨ Tạo Level theo độ khó</h1>
+  <p class="sub">Tải ảnh + chọn độ khó mong muốn + số lượng → sinh ra các cách sắp xếp đạt gần đúng độ khó đó. Bấm để chơi thử hoặc tải JSON.</p>
+
+  <div class="panel">
+    <div class="row">
+      <label class="fld">Ảnh đầu vào
+        <span style="display:flex;gap:10px;align-items:center">
+          <img id="thumb" class="thumb" src="lv10.jpg" alt="">
+          <label class="uplabel" for="file">📷 Tải ảnh</label>
+          <input type="file" id="file" accept="image/*">
+        </span>
+      </label>
+      <label class="fld">Lưới
+        <span class="seg" id="seg">
+          <button data-n="3">3×3</button><button data-n="4" class="on">4×4</button><button data-n="5">5×5</button>
+        </span>
+      </label>
+      <label class="fld">Độ khó mục tiêu (%)<input id="target" type="number" min="0" step="1" value="60"></label>
+      <label class="fld">Số lượng<input id="count" type="number" min="1" max="60" step="1" value="8"></label>
+      <label class="fld">Thời gian (s)<input id="timer" type="number" min="1" step="5" value="120"></label>
+      <button class="go" id="run">⚙️ Tạo level</button>
+    </div>
+    <p class="note" id="note">Mẹo: độ khó gồm cả “áp lực thời gian”, nên giảm thời gian sẽ đẩy độ khó lên. Ảnh bạn tải lên luôn chấm được màu chính xác.</p>
+  </div>
+
+  <div class="panel hide" id="resultPanel">
+    <div class="info" id="info"></div>
+    <div class="row" style="margin-bottom:14px">
+      <button class="ghostbtn" id="dlAll">⬇️ Tải tất cả (.json)</button>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="play-panel">
+    <div class="play-head">
+      <div>Độ khó <b id="pdiff" style="color:var(--accent)">—</b> · lưới <b id="pgrid">—</b></div>
+      <div class="clock" id="clock">0:00</div>
+      <button id="pclose">✕</button>
+    </div>
+    <div class="pboard" id="pboard"></div>
+    <div class="pmsg" id="pmsg"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const W = { pieces:0.40, color:0.25, scatter:0.15, unmerged:0.10, home:0.10 };
+  const SEC_PER_MOVE = 2.5, W_TIME = 0.25;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const tier = p => p<=45 ? ["Dễ","#46e07a"] : p<=60 ? ["Trung bình","#ffd23f"] : p<=80 ? ["Khó","#ff9f43"] : ["Rất khó","#ff5d5d"];
+
+  let IMGSRC = "lv10.jpg", ASP = 1.5, imgEl = null;
+  const colorCache = {};   // n -> color (theo ảnh hiện tại)
+
+  function loadImg(src){
+    return new Promise(res => { const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; });
+  }
+  (async () => { imgEl = await loadImg(IMGSRC); if(imgEl) ASP = imgEl.naturalHeight/imgEl.naturalWidth; })();
+
+  // ----- màu (Lab + texture) — dùng pixel ảnh; ảnh tải lên không bị "tainted" -----
+  function rgb2lab(r,g,b){
+    r/=255;g/=255;b/=255; const f=c=>c>0.04045?Math.pow((c+0.055)/1.055,2.4):c/12.92; r=f(r);g=f(g);b=f(b);
+    let x=(r*0.4124+g*0.3576+b*0.1805)/0.95047, y=(r*0.2126+g*0.7152+b*0.0722), z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
+    const t=v=>v>0.008856?Math.cbrt(v):7.787*v+16/116; x=t(x);y=t(y);z=t(z);
+    return [116*y-16,500*(x-y),200*(y-z)];
+  }
+  function colorSim(n){
+    if(colorCache[n]!=null) return colorCache[n];
+    if(!imgEl){ return null; }
+    try{
+      const S=10, Wd=n*S, Hd=n*S, cv=document.createElement("canvas"); cv.width=Wd; cv.height=Hd;
+      const ctx=cv.getContext("2d"); ctx.drawImage(imgEl,0,0,Wd,Hd); const data=ctx.getImageData(0,0,Wd,Hd).data;
+      const labs=[],tex=[];
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++){ let R=0,G=0,B=0,sL=0,sL2=0,cnt=0;
+        for(let y=r*S;y<r*S+S;y++)for(let x=c*S;x<c*S+S;x++){ const i=(y*Wd+x)*4; R+=data[i];G+=data[i+1];B+=data[i+2];
+          const lum=0.2126*data[i]+0.7152*data[i+1]+0.0722*data[i+2]; sL+=lum; sL2+=lum*lum; cnt++; }
+        labs.push(rgb2lab(R/cnt,G/cnt,B/cnt)); tex.push(Math.sqrt(Math.max(0,sL2/cnt-(sL/cnt)**2))); }
+      const P=labs.length; if(P<2){ colorCache[n]=0; return 0; }
+      const de=(a,b)=>Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2); let tot=0;
+      for(let i=0;i<P;i++){ let mn=1e9; for(let j=0;j<P;j++) if(j!==i){ const d=de(labs[i],labs[j]); if(d<mn)mn=d; }
+        tot += clamp(1-mn/25,0,1)*(1-0.4*clamp(tex[i]/45,0,1)); }
+      colorCache[n]=clamp(tot/P,0,1); return colorCache[n];
+    }catch(_){ colorCache[n]=null; return null; }   // file:// + ảnh mẫu có thể bị chặn
+  }
+
+  // ----- chấm độ khó 1 tổ hợp -----
+  const piecesScore = n => clamp(1-0.2*Math.pow(2,5-n),0,1);
+  function arrFactors(p,n){
+    const N=n*n, R=i=>(i/n)|0, C=i=>i%n; const pos=new Array(N); for(let s=0;s<N;s++)pos[p[s]]=s;
+    const manh=(a,b)=>Math.abs(R(a)-R(b))+Math.abs(C(a)-C(b)); const denom=Math.max(1,2*(n-1)-1), maxD=Math.max(1,2*(n-1));
+    let ss=0,sc=0,good=0,hsum=0;
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){ const id=r*n+c,a=p[id];
+      if(c<n-1){ ss+=clamp((manh(pos[id],pos[id+1])-1)/denom,0,1); sc++; const b=p[id+1]; if(R(a)===R(b)&&C(a)+1===C(b))good++; }
+      if(r<n-1){ ss+=clamp((manh(pos[id],pos[id+n])-1)/denom,0,1); sc++; const b=p[id+n]; if(C(a)===C(b)&&R(a)+1===R(b))good++; } }
+    for(let id=0;id<N;id++) hsum+=manh(pos[id],id)/maxD;
+    const seen=new Array(N).fill(false); let cyc=0; for(let i=0;i<N;i++){ if(!seen[i]){ cyc++; let j=i; while(!seen[j]){seen[j]=true;j=p[j];} } }
+    return { scatter: sc?ss/sc:0, home:hsum/N, unmerged:1-good/(2*n*(n-1)), est:N-cyc };
+  }
+  function diffOf(p,n,timer,colorVal){
+    const f=arrFactors(p,n);
+    let acc=W.pieces*piecesScore(n)+W.scatter*f.scatter+W.unmerged*f.unmerged+W.home*f.home, wsum=W.pieces+W.scatter+W.unmerged+W.home;
+    if(colorVal!=null){ acc+=W.color*colorVal; wsum+=W.color; }
+    const base=acc/wsum, pr=timer>0?(f.est*SEC_PER_MOVE)/timer:0;
+    return Math.round(100*(base+W_TIME*pr));
+  }
+
+  // ----- sinh tổ hợp đạt độ khó mục tiêu -----
+  function partialScramble(N, swaps){
+    const p=Array.from({length:N},(_,i)=>i);
+    for(let k=0;k<swaps;k++){ const i=(Math.random()*N)|0, j=(Math.random()*N)|0; const t=p[i];p[i]=p[j];p[j]=t; }
+    return p;
+  }
+  function generate(n, timer, target, count){
+    const N=n*n, colorVal=colorSim(n), tries=Math.max(5000, count*400), pool=[];
+    for(let t=0;t<tries;t++){
+      const swaps = 1 + ((Math.random()*N*1.5)|0);   // cường độ trộn ngẫu nhiên
+      const p = partialScramble(N, swaps);
+      pool.push({ p, d: diffOf(p,n,timer,colorVal) });
+    }
+    pool.sort((a,b)=> Math.abs(a.d-target)-Math.abs(b.d-target) || a.d-b.d);
+    const chosen=[], seen=new Set();
+    for(const c of pool){ if(chosen.length>=count) break; const k=c.p.join(","); if(seen.has(k))continue; seen.add(k); chosen.push(c); }
+    return { chosen, colorVal };
+  }
+
+  // ----- hiển thị -----
+  let gridN=4;
+  function miniPiece(id,n){ const d=document.createElement("div");
+    d.style.backgroundImage=`url("${IMGSRC}")`; d.style.backgroundSize=`${n*100}% ${n*100}%`;
+    const px=n===1?0:(id%n)/(n-1)*100, py=n===1?0:Math.floor(id/n)/(n-1)*100; d.style.backgroundPosition=`${px}% ${py}%`; return d; }
+
+  function show(res, n, timer, target){
+    document.getElementById("resultPanel").classList.remove("hide");
+    const diffs=res.chosen.map(c=>c.d);
+    const avgErr = diffs.length ? Math.round(diffs.reduce((s,d)=>s+Math.abs(d-target),0)/diffs.length) : 0;
+    document.getElementById("info").innerHTML =
+      `Đã tạo <b>${res.chosen.length}</b> level · mục tiêu <b>${target}%</b> · ` +
+      `độ khó thực: <b>${Math.min(...diffs)}–${Math.max(...diffs)}%</b> · lệch TB <b>${avgErr}%</b>` +
+      (res.colorVal==null ? ` · <span style="color:#ff9f43">(không đọc được màu ảnh — tải ảnh lên để chính xác)</span>` : "");
+    const gal=document.getElementById("gallery"); gal.innerHTML="";
+    res.chosen.forEach((c,idx)=>{
+      const [lab,col]=tier(c.d);
+      const cell=document.createElement("div"); cell.className="cell";
+      const mini=document.createElement("div"); mini.className="mini";
+      mini.style.gridTemplateColumns=`repeat(${n},1fr)`; mini.style.aspectRatio=`1 / ${ASP}`;
+      for(let s=0;s<n*n;s++) mini.appendChild(miniPiece(c.p[s],n));
+      cell.appendChild(mini);
+      cell.insertAdjacentHTML("beforeend", `<div class="d" style="color:${col}">${c.d}%</div><div class="meta">${lab} · #${idx+1}</div>`);
+      const btns=document.createElement("div"); btns.className="btns";
+      const play=document.createElement("button"); play.className="play"; play.textContent="▶ Chơi";
+      play.onclick=()=>openPlay(c.p, n, timer, c.d);
+      const dl=document.createElement("button"); dl.className="dl"; dl.textContent="JSON";
+      dl.onclick=()=>downloadLevel(c, n, timer, idx+1);
+      btns.appendChild(play); btns.appendChild(dl); cell.appendChild(btns);
+      gal.appendChild(cell);
+    });
+    window._lastSet = { chosen:res.chosen, n, timer, target };
+  }
+
+  function levelObj(c, n, timer){
+    return { grid:n, image:(IMGSRC.startsWith("data:")||IMGSRC.startsWith("blob:"))?"custom":IMGSRC,
+      timer, difficulty:c.d, solution:Array.from({length:n*n},(_,i)=>i), scramble:c.p };
+  }
+  function downloadLevel(c,n,timer,idx){ dl(JSON.stringify(levelObj(c,n,timer),null,2), `level_${c.d}pct_${idx}.json`); }
+  function dl(text,name){ const b=new Blob([text],{type:"application/json"}); const u=URL.createObjectURL(b);
+    const a=document.createElement("a"); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),3000); }
+  document.getElementById("dlAll").addEventListener("click", ()=>{
+    const s=window._lastSet; if(!s) return;
+    dl(JSON.stringify({ generatedFor:s.target+"%", grid:s.n, timer:s.timer, levels:s.chosen.map(c=>levelObj(c,s.n,s.timer)) },null,2), `levels_target${s.target}.json`);
+  });
+
+  // ===== Game (chơi 1 tổ hợp) =====
+  let n=4, pieces=[], solved=false, drag=null, clockInt=null, left=0;
+  const pboard=document.getElementById("pboard"), modal=document.getElementById("modal");
+  const row=i=>Math.floor(i/n), col=i=>i%n;
+  const isSolved=()=>pieces.every((id,s)=>id===s);
+  function openPlay(perm,gn,timer,d){
+    n=gn; pieces=perm.slice(); solved=false;
+    document.getElementById("pdiff").textContent=d+"%"; document.getElementById("pgrid").textContent=gn+"×"+gn; document.getElementById("pmsg").textContent="";
+    pboard.style.gridTemplateColumns=`repeat(${n},1fr)`; pboard.style.aspectRatio=`1 / ${ASP}`;
+    render(); modal.classList.add("show"); left=Math.max(1,timer|0); tickC();
+    clearInterval(clockInt); clockInt=setInterval(()=>{ left--; tickC(); if(left<=0&&!solved){ clearInterval(clockInt); document.getElementById("pmsg").innerHTML='<span style="color:#ff5d5d">⏰ HẾT GIỜ</span>'; } },1000);
+  }
+  function tickC(){ const m=Math.floor(left/60),s=left%60,c=document.getElementById("clock"); c.textContent=`${m}:${s.toString().padStart(2,"0")}`; c.classList.toggle("low",left<=10); }
+  function closePlay(){ modal.classList.remove("show"); clearInterval(clockInt); }
+  function win(){ solved=true; clearInterval(clockInt); document.getElementById("pmsg").innerHTML='<span style="color:#46e07a">🎉 HOÀN THÀNH!</span>'; }
+  function render(){ pboard.innerHTML="";
+    pieces.forEach((id,slot)=>{ const dv=document.createElement("div"); dv.className="piece"; dv.dataset.slot=slot;
+      dv.style.backgroundImage=`url("${IMGSRC}")`; dv.style.backgroundSize=`${n*100}% ${n*100}%`;
+      const px=n===1?0:(col(id)/(n-1))*100, py=n===1?0:(row(id)/(n-1))*100; dv.style.backgroundPosition=`${px}% ${py}%`;
+      dv.addEventListener("pointerdown",onDown); pboard.appendChild(dv); });
+    updateConn(); }
+  const relR=s=>{const a=pieces[s],b=pieces[s+1];return row(a)===row(b)&&col(a)+1===col(b);};
+  const relD=s=>{const a=pieces[s],b=pieces[s+n];return col(a)===col(b)&&row(a)+1===row(b);};
+  function updateConn(){ const cs=pboard.children; for(let i=0;i<cs.length;i++)cs[i].className="piece";
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){ const s=r*n+c;
+      if(c<n-1&&relR(s)){cs[s].classList.add("c-right");cs[s+1].classList.add("c-left");}
+      if(r<n-1&&relD(s)){cs[s].classList.add("c-bottom");cs[s+n].classList.add("c-top");}}
+    for(let i=0;i<cs.length;i++){const cl=cs[i].classList; if(cl.contains("c-top")||cl.contains("c-right")||cl.contains("c-bottom")||cl.contains("c-left"))cl.add("merged");} }
+  function groupOf(slot){ const N=n*n,par=Array.from({length:N},(_,i)=>i); const f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;},u=(a,b)=>{par[f(a)]=f(b);};
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){const s=r*n+c; if(c<n-1&&relR(s))u(s,s+1); if(r<n-1&&relD(s))u(s,s+n);}
+    const rt=f(slot),o=[]; for(let i=0;i<N;i++)if(f(i)===rt)o.push(i); return o; }
+  function moveGroup(g,dr,dc){ for(const s of g){const nr=row(s)+dr,nc=col(s)+dc; if(nr<0||nr>=n||nc<0||nc>=n)return;}
+    const dest=g.map(s=>(row(s)+dr)*n+(col(s)+dc)), ids=g.map(s=>pieces[s]);
+    const G=new Set(g),D=new Set(dest),vac=g.filter(s=>!D.has(s)),inc=dest.filter(d=>!G.has(d)),dis=inc.map(d=>pieces[d]);
+    const res=pieces.slice(); dest.forEach((d,k)=>res[d]=ids[k]); vac.forEach((s,j)=>res[s]=dis[j]); pieces=res; render(); if(isSolved()&&!solved)win(); }
+  function onDown(e){ if(solved||left<=0)return; e.preventDefault();
+    const el=e.currentTarget,anchor=+el.dataset.slot,g=groupOf(anchor),rc=el.getBoundingClientRect(),w=rc.width,h=rc.height;
+    let minR=n,minC=n,maxR=0,maxC=0; g.forEach(s=>{minR=Math.min(minR,row(s));minC=Math.min(minC,col(s));maxR=Math.max(maxR,row(s));maxC=Math.max(maxC,col(s));});
+    const gh=document.createElement("div"); gh.className="ghost"; gh.style.width=(maxC-minC+1)*w+"px"; gh.style.height=(maxR-minR+1)*h+"px";
+    g.forEach(s=>{const cell=pboard.children[s],pp=document.createElement("div"); pp.style.left=(col(s)-minC)*w+"px";pp.style.top=(row(s)-minR)*h+"px";pp.style.width=w+"px";pp.style.height=h+"px";
+      pp.style.backgroundImage=cell.style.backgroundImage;pp.style.backgroundSize=cell.style.backgroundSize;pp.style.backgroundPosition=cell.style.backgroundPosition; gh.appendChild(pp); cell.classList.add("drag-source");});
+    document.body.appendChild(gh);
+    const gx=(col(anchor)-minC)*w+(e.clientX-rc.left), gy=(row(anchor)-minR)*h+(e.clientY-rc.top);
+    drag={anchor,g,gh,gx,gy,hl:[],valid:false,dr:0,dc:0}; mv(e); window.addEventListener("pointermove",onMove); window.addEventListener("pointerup",onUp); }
+  function mv(e){ drag.gh.style.left=(e.clientX-drag.gx)+"px"; drag.gh.style.top=(e.clientY-drag.gy)+"px"; }
+  function under(e){ drag.gh.style.display="none"; const t=document.elementFromPoint(e.clientX,e.clientY); drag.gh.style.display=""; return t&&t.classList.contains("piece")?+t.dataset.slot:null; }
+  function clr(){ drag.hl.forEach(s=>pboard.children[s].classList.remove("drop-target","drop-invalid")); drag.hl=[]; }
+  function onMove(e){ if(!drag)return; mv(e); clr(); const hv=under(e); drag.valid=false; if(hv===null)return;
+    const dr=row(hv)-row(drag.anchor),dc=col(hv)-col(drag.anchor); drag.dr=dr; drag.dc=dc; const dest=[]; let ok=(dr!==0||dc!==0);
+    for(const s of drag.g){const nr=row(s)+dr,nc=col(s)+dc; if(nr<0||nr>=n||nc<0||nc>=n){ok=false;break;} dest.push(nr*n+nc);}
+    drag.valid=ok; const cls=ok?"drop-target":"drop-invalid",cells=ok?dest:drag.g; cells.forEach(s=>{pboard.children[s].classList.add(cls);drag.hl.push(s);}); }
+  function onUp(){ if(!drag)return; clr(); drag.g.forEach(s=>pboard.children[s].classList.remove("drag-source")); drag.gh.remove();
+    window.removeEventListener("pointermove",onMove); window.removeEventListener("pointerup",onUp); const {g,dr,dc,valid}=drag; drag=null; if(valid)moveGroup(g,dr,dc); }
+  document.getElementById("pclose").addEventListener("click",closePlay);
+  modal.addEventListener("click",e=>{ if(e.target===modal)closePlay(); });
+
+  // ===== điều khiển =====
+  document.getElementById("seg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return;
+    document.querySelectorAll("#seg button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); gridN=+b.dataset.n; });
+  document.getElementById("file").addEventListener("change", async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    IMGSRC=URL.createObjectURL(f); document.getElementById("thumb").src=IMGSRC;
+    for(const k in colorCache) delete colorCache[k];
+    imgEl=await loadImg(IMGSRC); if(imgEl) ASP=imgEl.naturalHeight/imgEl.naturalWidth;
+  });
+  document.getElementById("run").addEventListener("click", ()=>{
+    const n=gridN, timer=Math.max(1,+document.getElementById("timer").value||120);
+    const target=Math.max(0,+document.getElementById("target").value||60);
+    const count=clamp(+document.getElementById("count").value||8,1,60);
+    const btn=document.getElementById("run"); btn.disabled=true; btn.textContent="⏳ Đang tạo…";
+    setTimeout(()=>{ const res=generate(n,timer,target,count); show(res,n,timer,target); btn.disabled=false; btn.textContent="⚙️ Tạo level"; }, 30);
+  });
+})();
+</script>
+</body>
+</html>

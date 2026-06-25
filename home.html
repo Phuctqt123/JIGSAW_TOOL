@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jigsaw Tool — Trang chính</title>
+<style>
+  :root{ --bg:#0f1226; --card:#1d2150; --bg2:#171a3a; --line:rgba(255,255,255,.08); --accent:#ffd23f; --accent2:#ff5d8f; --text:#eef0ff; --muted:#9aa0d8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; font-family:"Segoe UI",system-ui,sans-serif; color:var(--text);
+    background:radial-gradient(1100px 560px at 82% -10%,#2a2f6b,transparent 60%),radial-gradient(900px 500px at -10% 110%,#3a1f4f,transparent 55%),var(--bg);
+    padding:40px 18px 60px; }
+  .wrap{ max-width:1000px; margin:0 auto; }
+  h1{ margin:0 0 6px; font-size:clamp(28px,5vw,46px); font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub{ color:var(--muted); margin:0 0 28px; font-size:15px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px; }
+  a.card{ text-decoration:none; color:var(--text); background:linear-gradient(180deg,var(--card),var(--bg2));
+    border:1px solid var(--line); border-radius:16px; padding:22px; display:block;
+    box-shadow:0 14px 34px rgba(0,0,0,.4); transition:transform .12s ease, box-shadow .2s ease, border-color .2s; }
+  a.card:hover{ transform:translateY(-4px); box-shadow:0 22px 48px rgba(0,0,0,.55); border-color:rgba(255,210,63,.4); }
+  .ico{ font-size:34px; }
+  .card h2{ margin:10px 0 6px; font-size:19px; }
+  .card p{ margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+  .tag{ display:inline-block; margin-top:12px; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;
+    background:rgba(255,210,63,.15); color:var(--accent); }
+  .foot{ margin-top:30px; color:var(--muted); font-size:13px; }
+  .foot a{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧩 JIGSAW TOOL</h1>
+  <p class="sub">Bộ công cụ game xếp hình &amp; chấm/điều chỉnh độ khó level.</p>
+
+  <div class="grid">
+    <a class="card" href="generator.html">
+      <div class="ico">✨</div><h2>Tạo level theo độ khó</h2>
+      <p>Tải ảnh + chọn độ khó mong muốn + số lượng → sinh ra cách sắp xếp đạt đúng độ khó, chơi thử &amp; tải JSON.</p>
+      <span class="tag">MỚI</span>
+    </a>
+    <a class="card" href="index.html">
+      <div class="ico">🎮</div><h2>Chơi Jigsaw</h2>
+      <p>Game xếp hình: kéo cả khối, ghép dính thành khối lớn; có tool chấm độ khó &amp; xuất/nhập .zip.</p>
+    </a>
+    <a class="card" href="lv10.html">
+      <div class="ico">📊</div><h2>Phân tích LV10</h2>
+      <p>Sinh tổ hợp của ảnh lv10 (3×3/4×4), xem phân bố độ khó (histogram), chơi thử từng ví dụ.</p>
+    </a>
+    <a class="card" href="levels.html">
+      <div class="ico">📋</div><h2>Bảng ~120 level</h2>
+      <p>Ảnh + lưới + thời gian (chỉnh realtime) + độ khó; đồ thị, tooltip phân tích, cập nhật Google Sheet.</p>
+    </a>
+    <a class="card" href="map30.html">
+      <div class="ico">🎉</div><h2>Map 30×30 (cho vui)</h2>
+      <p>900 mảnh “nổ tung” rồi bay về chỗ. Kéo cỡ lưới tới 50×50 xem cho đã mắt.</p>
+    </a>
+    <a class="card" href="TINH_DO_KHO.md">
+      <div class="ico">📖</div><h2>Tài liệu độ khó</h2>
+      <p>Giải thích từng trọng số + ví dụ số cụ thể cho công thức chấm độ khó.</p>
+    </a>
+  </div>
+
+  <p class="foot">Trang tĩnh — deploy được trên GitHub Pages. Mã nguồn: <a href="https://github.com/Phuctqt123/JIGSAW_TOOL">github.com/Phuctqt123/JIGSAW_TOOL</a></p>
+</div>
+</body>
+</html>
